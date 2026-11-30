@@ -53,7 +53,8 @@ class handler(BaseHTTPRequestHandler):
                 newest_ms = max(newest_ms, at_ms)
 
             updates.sort(key=lambda update: (update["at"], update["id"]))
-            return self._send_json(200, {"updates": updates, "serverTime": int(datetime.now(timezone.utc).timestamp() * 1000), "cursor": newest_ms})
+            server_time_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+            return self._send_json(200, {"updates": updates, "serverTime": server_time_ms, "cursor": server_time_ms})
         except Exception as exc:
             print(f"Notebook sync read failed: {exc}", file=sys.stderr)
             return self._send_json(502, {"error": "Could not read notebook updates"})
