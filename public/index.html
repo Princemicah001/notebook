@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f5f7">
+  <meta name="description" content="A simple shared notebook. Write once, see it everywhere.">
+  <title>Notebook</title>
+  <style>
+    :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1d1d1f; background: #f5f5f7; font-synthesis: none; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; justify-content: center; padding: max(24px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom)); }
+    main { width: min(100%, 850px); display: flex; flex-direction: column; min-height: calc(100dvh - 44px); }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 8px 2px 22px; }
+    .brand { font-size: 17px; font-weight: 650; letter-spacing: -.45px; }
+    .status { display: inline-flex; align-items: center; gap: 7px; color: #86868b; font-size: 12px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #c7c7cc; }
+    .status.online .dot { background: #30a46c; }
+    .status.saving .dot { background: #e0a12d; }
+    .paper { flex: 1; display: flex; flex-direction: column; background: #fff; border: 1px solid #e8e8ed; border-radius: 17px; box-shadow: 0 8px 30px rgba(0,0,0,.035); overflow: hidden; min-height: 65vh; }
+    .paper-top { display: flex; align-items: center; justify-content: space-between; padding: 17px 20px; border-bottom: 1px solid #f0f0f2; }
+    .paper-title { font-size: 13px; font-weight: 600; color: #6e6e73; }
+    .actions { display: flex; gap: 8px; }
+    button { border: 0; background: #f5f5f7; color: #424245; border-radius: 8px; padding: 8px 12px; font: inherit; font-size: 12px; font-weight: 550; cursor: pointer; }
+    button:active { transform: scale(.98); }
+    button:hover { background: #ebebef; }
+    textarea { flex: 1; width: 100%; min-height: 60vh; resize: none; border: 0; outline: 0; padding: 24px; color: #252528; background: transparent; font: 15px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .01em; }
+    textarea::placeholder { color: #b5b5bb; }
+    footer { display: flex; justify-content: space-between; gap: 12px; padding: 13px 3px; color: #98989e; font-size: 11px; }
+    @media (max-width: 540px) {
+      body { padding-left: 10px; padding-right: 10px; }
+      main { min-height: calc(100dvh - 36px); }
+      .paper { border-radius: 13px; min-height: 72vh; }
+      .paper-top { padding: 13px 14px; }
+      textarea { padding: 18px 16px; font-size: 16px; }
+      button { padding: 8px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">Notebook</div>
+      <div class="status" id="status"><span class="dot"></span><span id="statusText">Connecting</span></div>
+    </header>
+    <section class="paper" aria-label="Shared notebook">
+      <div class="paper-top">
+        <div class="paper-title">Your shared text</div>
+        <div class="actions">
+          <button id="copyBtn" type="button">Copy</button>
+          <button id="clearBtn" type="button">Clear</button>
+        </div>
+      </div>
+      <textarea id="note" spellcheck="false" placeholder="Start typing… Changes appear on your other devices." aria-label="Shared text"></textarea>
+    </section>
+    <footer><span id="saveText">Waiting for connection</span><span id="count">0 characters</span></footer>
+  </main>
+  <script>
+    const note = document.getElementById("note");
+    const status = document.getElementById("status");
+    const statusText = document.getElementById("statusText");
+    const saveText = document.getElementById("saveText");
+    const count = document.getElementById("count");
+    let socket;
+    let reconnectTimer;
+    let editTimer;
+    let revision = 0;
+    let applyingRemote = false;
+    let lastSent = "";
+
+    function setStatus(kind, label) {
+      status.className = "status " + kind;
+      statusText.textContent = label;
+    }
+    function updateCount() {
+      const n = note.value.length;
+      count.textContent = n.toLocaleString() + (n === 1 ? " character" : " characters");
+    }
+    function connect() {
+      clearTimeout(reconnectTimer);
+      const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+      socket = new WebSocket(protocol + "//" + location.host + "/sync");
+      socket.addEventListener("open", () => setStatus("online", "Connected"));
+      socket.addEventListener("message", (event) => {
+        let data;
+        try { data = JSON.parse(event.data); } catch { return; }
+        if (data.type !== "snapshot") return;
+        revision = data.revision || 0;
+        if (data.text !== note.value) {
+          applyingRemote = true;
+          note.value = data.text;
+          applyingRemote = false;
+          updateCount();
+        }
+        lastSent = data.text;
+        saveText.textContent = "All changes synced";
+      });
+      socket.addEventListener("close", () => {
+        setStatus("", "Reconnecting");
+        saveText.textContent = "Offline · reconnecting";
+        reconnectTimer = setTimeout(connect, 1200);
+      });
+      socket.addEventListener("error", () => socket.close());
+    }
+    function sendEdit() {
+      if (applyingRemote) return;
+      updateCount();
+      if (!socket || socket.readyState !== WebSocket.OPEN) {
+        saveText.textContent = "Offline · waiting to sync";
+        return;
+      }
+      if (note.value === lastSent) return;
+      socket.send(JSON.stringify({ type: "edit", text: note.value }));
+      lastSent = note.value;
+      saveText.textContent = "Syncing…";
+      setStatus("saving", "Syncing");
+    }
+    note.addEventListener("input", () => {
+      updateCount();
+      clearTimeout(editTimer);
+      editTimer = setTimeout(sendEdit, 100);
+    });
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(note.value);
+        const button = document.getElementById("copyBtn");
+        button.textContent = "Copied";
+        setTimeout(() => button.textContent = "Copy", 1200);
+      } catch { note.select(); document.execCommand("copy"); }
+    });
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      if (!note.value || !confirm("Clear the shared notebook for everyone?")) return;
+      note.value = "";
+      updateCount();
+      sendEdit();
+    });
+    updateCount();
+    connect();
+  </script>
+</body>
+</html>
