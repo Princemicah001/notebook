@@ -1,20 +1,19 @@
 # Notebook
 
-A minimal shared text notebook. Every device connected to the same deployed app sees the same text in real time.
+A minimal, mobile-first shared text notebook hosted on Vercel.
 
-## Run locally
+## How it works
 
-```bash
-npm install
-npm start
-```
-
-Open http://localhost:3000 on your devices (on the same network, use the computer's local IP address).
+- Static HTML/CSS/JavaScript frontend.
+- One Python serverless function at `/api/notebook`.
+- One private Vercel Blob object named `notebook.txt` stores the shared text.
+- The page checks for edits every 2.5 seconds and saves after a short typing pause.
+- No Node.js server, Firebase, Redis, or database.
 
 ## Deploy
 
-Deploy this repository as a **Node.js Web Service** on a host that supports persistent WebSocket connections, such as Render. Set the build command to `npm install` and the start command to `npm start`.
+The Vercel project is connected to the `notebook-text` Blob store. Vercel supplies the Blob token as an environment variable. Deploy the repository to Vercel with the Python runtime enabled.
 
-This app intentionally has no database. The shared text is held in server memory and is cleared whenever the server restarts or redeploys. It is a simple shared scratchpad, not durable storage. Anyone who can access the app can read and edit the shared text.
+## Notes
 
-Vercel serverless functions are not suitable for this persistent WebSocket server.
+Anyone who has the Notebook link can view and edit the shared text. The stored Blob itself is private and is accessed through the API. The notebook has a 500 KB text limit. Concurrent edits use a simple last-save-wins model, so it is intended as a shared scratchpad rather than a multi-user word processor.
