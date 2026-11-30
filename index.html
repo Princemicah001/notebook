@@ -64,7 +64,7 @@
 
     const doc = new Y.Doc();
     const sharedText = doc.getText("notebook");
-    const seen = new Set();
+    const seen = new Map();
     let lastSeenAt = 0;
     let queuedUpdates = [];
     let pushTimer = null;
@@ -176,12 +176,15 @@
 
         for (const item of payload.updates || []) {
           if (seen.has(item.id)) continue;
-          seen.add(item.id);
+          seen.set(item.id, item.at || 0);
           lastSeenAt = Math.max(lastSeenAt, item.at || 0);
 
           const binary = Uint8Array.from(atob(item.update), char => char.charCodeAt(0));
           Y.applyUpdate(doc, binary, REMOTE);
         }
+        lastSeenAt = Math.max(lastSeenAt, payload.cursor || payload.serverTime || 0);
+        const expireBefore = lastSeenAt - 10_000;
+        for (const [id, at] of seen) if (at < expireBefore) seen.delete(id);
 
         setStatus(queuedUpdates.length || pushing ? "syncing" : "online",
                   queuedUpdates.length || pushing ? "Syncing" : "Connected",
