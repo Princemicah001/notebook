@@ -1,73 +1,97 @@
 from http.server import BaseHTTPRequestHandler
+from urllib.parse import parse_qs, urlparse
+from datetime import datetime, timezone
+import base64
 import json
 import sys
+import uuid
 
 from vercel.blob import sync as blob
 
-NOTE_PATH = "notebook.txt"
-MAX_BYTES = 500_000
+UPDATE_PREFIX = "notebook/updates/"
+MAX_UPDATE_BYTES = 500_000
+OVERLAP_MS = 2_000
 
 
 class handler(BaseHTTPRequestHandler):
     def _send_json(self, status, payload):
-        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store, max-age=0")
+        self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(body)
 
     def do_GET(self):
         try:
-            result = blob.get_blob(NOTE_PATH, access="private")
-            text = result.body.decode("utf-8")
+            query = parse_qs(urlparse(self.path).query)
+            since_ms = max(0, int(query.get("since", ["0"])[0]))
+            cutoff_ms = max(0, since_ms - OVERLAP_MS)
+            updates = []
+            newest_ms = since_ms
+
+            # Each edit is a new immutable Blob. There is no shared mutable
+            # document file to overwrite, so devices cannot race to replace it.
+            for item in blob.query_blobs(prefix=UPDATE_PREFIX, page_size=1000):
+                uploaded_at = getattr(item, "uploaded_at", None)
+                if uploaded_at is None:
+                    continue
+                if uploaded_at.tzinfo is None:
+                    uploaded_at = uploaded_at.replace(tzinfo=timezone.utc)
+                at_ms = int(uploaded_at.timestamp() * 1000)
+                if at_ms < cutoff_ms:
+                    continue
+
+                result = blob.get_blob(item.url, access="private")
+                updates.append({
+                    "id": item.pathname,
+                    "at": at_ms,
+                    "update": base64.b64encode(result.body).decode("ascii"),
+                })
+                newest_ms = max(newest_ms, at_ms)
+
+            updates.sort(key=lambda update: (update["at"], update["id"]))
+            return self._send_json(200, {"updates": updates, "serverTime": int(datetime.now(timezone.utc).timestamp() * 1000), "cursor": newest_ms})
         except Exception as exc:
-            if getattr(exc, "status_code", None) == 404:
-                text = ""
-            else:
-                print(f"Notebook read failed: {exc}", file=sys.stderr)
-                return self._send_json(502, {"error": "Storage temporarily unavailable"})
+            print(f"Notebook sync read failed: {exc}", file=sys.stderr)
+            return self._send_json(502, {"error": "Could not read notebook updates"})
 
-        return self._send_json(200, {"text": text})
-
-    def do_PUT(self):
+    def do_POST(self):
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             return self._send_json(400, {"error": "Invalid request length"})
 
-        if length <= 0 or length > MAX_BYTES + 1024:
-            return self._send_json(413, {"error": "Notebook is too large"})
+        if length <= 0 or length > MAX_UPDATE_BYTES:
+            return self._send_json(413, {"error": "Update is too large"})
 
+        update = self.rfile.read(length)
+        if not update:
+            return self._send_json(400, {"error": "Empty update"})
+
+        pathname = UPDATE_PREFIX + uuid.uuid4().hex + ".bin"
         try:
-            payload = json.loads(self.rfile.read(length))
-            text = payload.get("text") if isinstance(payload, dict) else None
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            return self._send_json(400, {"error": "Invalid JSON"})
-
-        if not isinstance(text, str):
-            return self._send_json(400, {"error": "Text must be a string"})
-
-        if len(text.encode("utf-8")) > MAX_BYTES:
-            return self._send_json(413, {"error": "Notebook is limited to 500 KB"})
-
-        try:
-            blob.put_blob(
-                NOTE_PATH,
-                text.encode("utf-8"),
+            uploaded = blob.put_blob(
+                pathname,
+                update,
                 access="private",
-                allow_overwrite=True,
+                content_type="application/octet-stream",
                 add_random_suffix=False,
-                content_type="text/plain; charset=utf-8",
+                allow_overwrite=False,
             )
-            return self._send_json(200, {"ok": True})
+            return self._send_json(201, {
+                "ok": True,
+                "id": uploaded.pathname,
+                "etag": uploaded.etag,
+            })
         except Exception as exc:
-            print(f"Notebook save failed: {exc}", file=sys.stderr)
-            return self._send_json(502, {"error": "Could not save notebook"})
+            print(f"Notebook sync write failed: {exc}", file=sys.stderr)
+            return self._send_json(502, {"error": "Could not save notebook update"})
 
     def do_OPTIONS(self):
         self.send_response(204)
-        self.send_header("Allow", "GET, PUT, OPTIONS")
+        self.send_header("Allow", "GET, POST, OPTIONS")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
