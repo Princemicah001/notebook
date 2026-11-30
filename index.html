@@ -33,254 +33,106 @@ footer{display:flex;justify-content:space-between;gap:12px;padding:13px 3px;colo
 </head>
 <body>
 <main>
-<header>
-  <div class="brand">Notebook</div>
-  <div class="status" id="status"><span class="dot"></span><span id="statusText">Connecting</span></div>
-</header>
+<header><div class="brand">Notebook</div><div class="status" id="status"><span class="dot"></span><span id="statusText">Connecting</span></div></header>
 <section class="paper" aria-label="Shared notebook">
-  <div class="paper-top">
-    <div class="paper-title">Your shared text</div>
-    <div class="actions">
-      <button id="copyBtn" type="button">Copy</button>
-      <button id="clearBtn" type="button">Clear</button>
-    </div>
-  </div>
+  <div class="paper-top"><div class="paper-title">Your shared text</div><div class="actions"><button id="copyBtn" type="button">Copy</button><button id="clearBtn" type="button">Clear</button></div></div>
   <textarea id="note" spellcheck="false" placeholder="Start typing… Other devices will receive your changes." aria-label="Shared text" disabled></textarea>
 </section>
 <footer><span id="saveText">Opening shared notebook</span><span id="count">0 characters</span></footer>
 </main>
 <script type="module">
 import * as Y from "https://esm.sh/yjs@13.6.27";
+const API="/api/notebook",REMOTE=Symbol("remote");
+const note=document.getElementById("note"),status=document.getElementById("status"),statusText=document.getElementById("statusText"),saveText=document.getElementById("saveText"),count=document.getElementById("count");
+const doc=new Y.Doc(),sharedText=doc.getText("shared-notebook"),knownUpdates=new Set();
+let uploadQueue=[],uploadTimer=null,pollTimer=null,polling=false,uploading=false,ready=false,reconnectDelay=800;
 
-const API = "/api/notebook";
-const REMOTE = Symbol("remote");
-const note = document.getElementById("note");
-const status = document.getElementById("status");
-const statusText = document.getElementById("statusText");
-const saveText = document.getElementById("saveText");
-const count = document.getElementById("count");
-
-const doc = new Y.Doc();
-const sharedText = doc.getText("shared-notebook");
-const knownUpdates = new Set();
-let uploadQueue = [];
-let uploadTimer = null;
-let pollTimer = null;
-let polling = false;
-let uploading = false;
-let ready = false;
-let reconnectDelay = 800;
-let lastLocalEdit = 0;
-
-function setStatus(kind, label) {
-  status.className = "status " + kind;
-  statusText.textContent = label;
+function setStatus(kind,label){status.className="status "+kind;statusText.textContent=label}
+function updateCount(){const n=note.value.length;count.textContent=n.toLocaleString()+(n===1?" character":" characters")}
+function preserveSelectionAndRender(){
+  const next=sharedText.toString();if(next===note.value)return;
+  const previous=note.value,start=note.selectionStart,end=note.selectionEnd;let prefix=0;
+  while(prefix<previous.length&&prefix<next.length&&previous[prefix]===next[prefix])prefix++;
+  let suffix=0;while(suffix<previous.length-prefix&&suffix<next.length-prefix&&previous[previous.length-1-suffix]===next[next.length-1-suffix])suffix++;
+  const oldEnd=previous.length-suffix,newEnd=next.length-suffix;
+  const mapPosition=p=>p<=prefix?p:p>=oldEnd?Math.max(0,p+newEnd-oldEnd):newEnd;
+  const focused=document.activeElement===note;note.value=next;updateCount();
+  if(focused)note.setSelectionRange(Math.min(next.length,mapPosition(start)),Math.min(next.length,mapPosition(end)));
 }
-
-function updateCount() {
-  const n = note.value.length;
-  count.textContent = n.toLocaleString() + (n === 1 ? " character" : " characters");
+function applyLocalText(next){
+  const previous=sharedText.toString();if(previous===next)return;let prefix=0;
+  while(prefix<previous.length&&prefix<next.length&&previous[prefix]===next[prefix])prefix++;
+  let suffix=0;while(suffix<previous.length-prefix&&suffix<next.length-prefix&&previous[previous.length-1-suffix]===next[next.length-1-suffix])suffix++;
+  const removeLength=previous.length-prefix-suffix,insertText=next.slice(prefix,next.length-suffix);
+  doc.transact(()=>{if(removeLength)sharedText.delete(prefix,removeLength);if(insertText)sharedText.insert(prefix,insertText)},"local");
 }
-
-function bytesToBase64(bytes) {
-  let binary = "";
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-  }
-  return btoa(binary);
+function queueUpdate(update){
+  if(!ready)return;uploadQueue.push(update);clearTimeout(uploadTimer);uploadTimer=setTimeout(flushUpdates,140);
+  setStatus("saving","Syncing");saveText.textContent="Sending changes to shared notebook…";
 }
-
-function base64ToBytes(value) {
-  const binary = atob(value);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes;
-}
-
-function preserveSelectionAndRender() {
-  const next = sharedText.toString();
-  if (next === note.value) return;
-  const previous = note.value;
-  const start = note.selectionStart;
-  const end = note.selectionEnd;
-  let prefix = 0;
-  while (prefix < previous.length && prefix < next.length && previous[prefix] === next[prefix]) prefix++;
-  let suffix = 0;
-  while (suffix < previous.length - prefix && suffix < next.length - prefix &&
-         previous[previous.length - 1 - suffix] === next[next.length - 1 - suffix]) suffix++;
-  const oldEnd = previous.length - suffix;
-  const newEnd = next.length - suffix;
-  const mapPosition = (position) => {
-    if (position <= prefix) return position;
-    if (position >= oldEnd) return Math.max(0, position + newEnd - oldEnd);
-    return newEnd;
-  };
-  const keepFocus = document.activeElement === note;
-  note.value = next;
-  updateCount();
-  if (keepFocus) {
-    const nextStart = Math.min(next.length, mapPosition(start));
-    const nextEnd = Math.min(next.length, mapPosition(end));
-    note.setSelectionRange(nextStart, nextEnd);
+async function flushUpdates(){
+  if(uploading||uploadQueue.length===0||!ready)return;
+  clearTimeout(uploadTimer);uploadTimer=null;uploading=true;
+  const batch=uploadQueue.splice(0,uploadQueue.length);
+  try{
+    const update=Y.mergeUpdates(batch),response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:update});
+    if(!response.ok)throw new Error("Update was not accepted");
+    const result=await response.json();if(result.id)knownUpdates.add(result.id);
+    setStatus("online","Live");saveText.textContent="All changes synced";reconnectDelay=800;
+  }catch{
+    uploadQueue=batch.concat(uploadQueue);setStatus("offline","Retrying");saveText.textContent="Connection interrupted · retrying";
+    reconnectDelay=Math.min(reconnectDelay*2,8000);
+  }finally{
+    uploading=false;
+    if(uploadQueue.length){clearTimeout(uploadTimer);uploadTimer=setTimeout(flushUpdates,reconnectDelay)}
   }
 }
-
-function applyLocalText(next) {
-  const previous = sharedText.toString();
-  if (previous === next) return;
-  let prefix = 0;
-  while (prefix < previous.length && prefix < next.length && previous[prefix] === next[prefix]) prefix++;
-  let suffix = 0;
-  while (suffix < previous.length - prefix && suffix < next.length - prefix &&
-         previous[previous.length - 1 - suffix] === next[next.length - 1 - suffix]) suffix++;
-  const removeLength = previous.length - prefix - suffix;
-  const insertText = next.slice(prefix, next.length - suffix);
-  doc.transact(() => {
-    if (removeLength) sharedText.delete(prefix, removeLength);
-    if (insertText) sharedText.insert(prefix, insertText);
-  }, "local");
+async function fetchManifest(){
+  const response=await fetch(API+"?manifest=1&_="+Date.now(),{cache:"no-store"});
+  if(!response.ok)throw new Error("Could not read update list");return response.json();
 }
-
-function queueUpdate(update) {
-  if (!ready) return;
-  uploadQueue.push(update);
-  clearTimeout(uploadTimer);
-  uploadTimer = setTimeout(flushUpdates, 140);
-  setStatus("saving", "Syncing");
-  saveText.textContent = "Sending changes to shared notebook…";
+async function fetchAndApply(id){
+  if(knownUpdates.has(id))return;
+  const response=await fetch(API+"?id="+encodeURIComponent(id),{cache:"no-store"});
+  if(!response.ok)throw new Error("Could not download an update");
+  Y.applyUpdate(doc,new Uint8Array(await response.arrayBuffer()),REMOTE);knownUpdates.add(id);
 }
-
-async function flushUpdates() {
-  if (uploading || uploadQueue.length === 0 || !ready) return;
-  uploading = true;
-  const batch = uploadQueue.splice(0, uploadQueue.length);
-  try {
-    const update = Y.mergeUpdates(batch);
-    const response = await fetch(API, {
-      method: "POST",
-      headers: { "Content-Type": "application/octet-stream" },
-      body: update
-    });
-    if (!response.ok) throw new Error("Update was not accepted");
-    const result = await response.json();
-    if (result.id) knownUpdates.add(result.id);
-    setStatus("online", "Live");
-    saveText.textContent = "All changes synced";
-    reconnectDelay = 800;
-  } catch (error) {
-    uploadQueue = batch.concat(uploadQueue);
-    setStatus("offline", "Reconnecting");
-    saveText.textContent = "Connection interrupted · retrying";
-    uploadTimer = setTimeout(flushUpdates, reconnectDelay);
-    reconnectDelay = Math.min(reconnectDelay * 2, 8000);
-  } finally {
-    uploading = false;
-    if (uploadQueue.length && !uploadTimer) uploadTimer = setTimeout(flushUpdates, 140);
-  }
+async function syncOnce(){
+  if(polling||!ready||document.hidden)return;polling=true;
+  try{
+    const manifest=await fetchManifest(),unseen=(manifest.updates||[]).filter(item=>!knownUpdates.has(item.id));
+    if(unseen.length){await Promise.all(unseen.map(item=>fetchAndApply(item.id)));setStatus("online","Live");saveText.textContent="Updated from another device"}
+    else if(!uploading&&uploadQueue.length===0){setStatus("online","Live");saveText.textContent="All changes synced"}
+    reconnectDelay=800;
+  }catch{setStatus("offline","Reconnecting");saveText.textContent="Reconnecting to shared notebook…"}
+  finally{polling=false}
 }
-
-async function fetchManifest() {
-  const response = await fetch(API + "?manifest=1&_=" + Date.now(), { cache: "no-store" });
-  if (!response.ok) throw new Error("Could not read update list");
-  return response.json();
-}
-
-async function fetchAndApply(id) {
-  if (knownUpdates.has(id)) return;
-  const response = await fetch(API + "?id=" + encodeURIComponent(id), { cache: "no-store" });
-  if (!response.ok) throw new Error("Could not download an update");
-  const update = new Uint8Array(await response.arrayBuffer());
-  Y.applyUpdate(doc, update, REMOTE);
-  knownUpdates.add(id);
-}
-
-async function syncOnce() {
-  if (polling || !ready || document.hidden) return;
-  polling = true;
-  try {
-    const manifest = await fetchManifest();
-    const unseen = (manifest.updates || []).filter(item => !knownUpdates.has(item.id));
-    if (unseen.length) {
-      await Promise.all(unseen.map(item => fetchAndApply(item.id)));
-      setStatus("online", "Live");
-      saveText.textContent = "Updated from another device";
-    } else if (!uploading && uploadQueue.length === 0) {
-      setStatus("online", "Live");
-      saveText.textContent = "All changes synced";
-    }
-    reconnectDelay = 800;
-  } catch {
-    setStatus("offline", "Reconnecting");
-    saveText.textContent = "Reconnecting to shared notebook…";
-    reconnectDelay = Math.min(reconnectDelay * 1.5, 8000);
-  } finally {
-    polling = false;
-  }
-}
-
-doc.on("update", (update, origin) => {
-  preserveSelectionAndRender();
-  if (origin !== REMOTE) queueUpdate(update);
+doc.on("update",(update,origin)=>{preserveSelectionAndRender();if(origin!==REMOTE)queueUpdate(update)});
+sharedText.observe(preserveSelectionAndRender);
+note.addEventListener("input",()=>{updateCount();applyLocalText(note.value)});
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText(note.value);const b=document.getElementById("copyBtn");b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1200)}
+  catch{note.select();document.execCommand("copy")}
 });
-
-sharedText.observe(() => preserveSelectionAndRender());
-
-note.addEventListener("input", () => {
-  lastLocalEdit = Date.now();
-  updateCount();
-  applyLocalText(note.value);
+document.getElementById("clearBtn").addEventListener("click",()=>{
+  if(!note.value||!confirm("Clear the shared notebook for everyone?"))return;
+  sharedText.delete(0,sharedText.length);
 });
-
-document.getElementById("copyBtn").addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(note.value);
-    const button = document.getElementById("copyBtn");
-    button.textContent = "Copied";
-    setTimeout(() => button.textContent = "Copy", 1200);
-  } catch {
-    note.select();
-    document.execCommand("copy");
-  }
-});
-
-document.getElementById("clearBtn").addEventListener("click", () => {
-  if (!note.value || !confirm("Clear the shared notebook for everyone?")) return;
-  sharedText.delete(0, sharedText.length);
-});
-
-async function initialise() {
-  setStatus("", "Loading");
-  try {
-    const manifest = await fetchManifest();
-    for (const item of manifest.updates || []) await fetchAndApply(item.id);
-
-    // Preserve any text written by the earlier notebook version.
-    if ((manifest.updates || []).length === 0 && manifest.legacyText) {
-      sharedText.insert(0, manifest.legacyText);
-    }
-
-    preserveSelectionAndRender();
-    ready = true;
-    note.disabled = false;
-    setStatus("online", "Live");
-    saveText.textContent = "Connected · live sync enabled";
-    if (uploadQueue.length) flushUpdates();
-    setInterval(syncOnce, 850);
-  } catch (error) {
-    setStatus("offline", "Offline");
-    saveText.textContent = "Could not load notebook. Retrying…";
-    setTimeout(initialise, reconnectDelay);
-    reconnectDelay = Math.min(reconnectDelay * 2, 8000);
-  }
+async function initialise(){
+  setStatus("","Loading");
+  try{
+    const manifest=await fetchManifest();
+    for(const item of manifest.updates||[])await fetchAndApply(item.id);
+    const seedLegacy=(manifest.updates||[]).length===0&&Boolean(manifest.legacyText);
+    if(seedLegacy)sharedText.insert(0,manifest.legacyText);
+    preserveSelectionAndRender();ready=true;note.disabled=false;
+    setStatus("online","Live");saveText.textContent="Connected · live sync enabled";
+    if(seedLegacy)queueUpdate(Y.encodeStateAsUpdate(doc));
+    if(uploadQueue.length)flushUpdates();
+    if(!pollTimer)pollTimer=setInterval(syncOnce,850);
+  }catch{setStatus("offline","Offline");saveText.textContent="Could not load notebook. Retrying…";setTimeout(initialise,reconnectDelay);reconnectDelay=Math.min(reconnectDelay*2,8000)}
 }
-
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) syncOnce();
-});
-
-updateCount();
-initialise();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncOnce()});
+updateCount();initialise();
 </script>
-</body>
-</html>
+</body></html>
