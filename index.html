@@ -4,38 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f5f5f7">
-  <meta name="description" content="One simple shared text notebook.">
+  <meta name="description" content="A shared text notebook that synchronizes edits across devices.">
   <title>Notebook</title>
   <style>
-    :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1d1d1f; background: #f5f5f7; font-synthesis: none; }
-    * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; justify-content: center; padding: max(24px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom)); }
-    main { width: min(100%, 850px); display: flex; flex-direction: column; min-height: calc(100dvh - 44px); }
-    header { display: flex; align-items: center; justify-content: space-between; padding: 8px 2px 22px; }
-    .brand { font-size: 17px; font-weight: 650; letter-spacing: -.45px; }
-    .status { display: inline-flex; align-items: center; gap: 7px; color: #86868b; font-size: 12px; }
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: #c7c7cc; }
-    .status.online .dot { background: #30a46c; }
-    .status.saving .dot { background: #e0a12d; }
-    .status.offline .dot { background: #d14a4a; }
-    .paper { flex: 1; display: flex; flex-direction: column; background: #fff; border: 1px solid #e8e8ed; border-radius: 17px; box-shadow: 0 8px 30px rgba(0,0,0,.035); overflow: hidden; min-height: 65vh; }
-    .paper-top { display: flex; align-items: center; justify-content: space-between; padding: 17px 20px; border-bottom: 1px solid #f0f0f2; }
-    .paper-title { font-size: 13px; font-weight: 600; color: #6e6e73; }
-    .actions { display: flex; gap: 8px; }
-    button { border: 0; background: #f5f5f7; color: #424245; border-radius: 8px; padding: 8px 12px; font: inherit; font-size: 12px; font-weight: 550; cursor: pointer; }
-    button:active { transform: scale(.98); }
-    button:hover { background: #ebebef; }
-    textarea { flex: 1; width: 100%; min-height: 60vh; resize: none; border: 0; outline: 0; padding: 24px; color: #252528; background: transparent; font: 15px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .01em; }
-    textarea::placeholder { color: #b5b5bb; }
-    footer { display: flex; justify-content: space-between; gap: 12px; padding: 13px 3px; color: #98989e; font-size: 11px; }
-    @media (max-width: 540px) {
-      body { padding-left: 10px; padding-right: 10px; }
-      main { min-height: calc(100dvh - 36px); }
-      .paper { border-radius: 13px; min-height: 72vh; }
-      .paper-top { padding: 13px 14px; }
-      textarea { padding: 18px 16px; font-size: 16px; }
-      button { padding: 8px 10px; }
-    }
+    :root{color-scheme:light;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#1d1d1f;background:#f5f5f7;font-synthesis:none}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;min-height:100dvh;display:flex;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom))}
+    main{width:min(100%,850px);display:flex;flex-direction:column;min-height:calc(100dvh - 44px)}
+    header{display:flex;align-items:center;justify-content:space-between;padding:8px 2px 22px}
+    .brand{font-size:17px;font-weight:650;letter-spacing:-.45px}
+    .status{display:inline-flex;align-items:center;gap:7px;color:#86868b;font-size:12px}
+    .dot{width:7px;height:7px;border-radius:50%;background:#c7c7cc}
+    .status.online .dot{background:#30a46c}
+    .status.syncing .dot{background:#e0a12d}
+    .status.offline .dot{background:#d14a4a}
+    .paper{flex:1;display:flex;flex-direction:column;background:#fff;border:1px solid #e8e8ed;border-radius:17px;box-shadow:0 8px 30px rgba(0,0,0,.035);overflow:hidden;min-height:65vh}
+    .paper-top{display:flex;align-items:center;justify-content:space-between;padding:17px 20px;border-bottom:1px solid #f0f0f2}
+    .paper-title{font-size:13px;font-weight:600;color:#6e6e73}
+    .actions{display:flex;gap:8px}
+    button{border:0;background:#f5f5f7;color:#424245;border-radius:8px;padding:8px 12px;font:inherit;font-size:12px;font-weight:550;cursor:pointer}
+    button:active{transform:scale(.98)}
+    button:hover{background:#ebebef}
+    textarea{flex:1;width:100%;min-height:60vh;resize:none;border:0;outline:0;padding:24px;color:#252528;background:transparent;font:15px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.01em}
+    textarea::placeholder{color:#b5b5bb}
+    footer{display:flex;justify-content:space-between;gap:12px;padding:13px 3px;color:#98989e;font-size:11px}
+    @media(max-width:540px){body{padding-left:10px;padding-right:10px}main{min-height:calc(100dvh - 36px)}.paper{border-radius:13px;min-height:72vh}.paper-top{padding:13px 14px}textarea{padding:18px 16px;font-size:16px}button{padding:8px 10px}}
   </style>
 </head>
 <body>
@@ -52,29 +45,37 @@
           <button id="clearBtn" type="button">Clear</button>
         </div>
       </div>
-      <textarea id="note" spellcheck="false" placeholder="Start typing… Your other devices will update automatically." aria-label="Shared text"></textarea>
+      <textarea id="note" spellcheck="false" placeholder="Start typing… Changes merge across your devices." aria-label="Shared text"></textarea>
     </section>
-    <footer><span id="saveText">Connecting to shared notebook</span><span id="count">0 characters</span></footer>
+    <footer><span id="syncText">Connecting to shared notebook</span><span id="count">0 characters</span></footer>
   </main>
-  <script>
+
+  <script type="module">
+    import * as Y from "https://esm.sh/yjs@13.6.27";
+
     const API = "/api/notebook";
+    const LOCAL = Symbol("local");
+    const REMOTE = Symbol("remote");
     const note = document.getElementById("note");
     const status = document.getElementById("status");
     const statusText = document.getElementById("statusText");
-    const saveText = document.getElementById("saveText");
+    const syncText = document.getElementById("syncText");
     const count = document.getElementById("count");
 
-    let lastSynced = "";
-    let lastLocalEdit = 0;
-    let saveTimer = null;
-    let saving = false;
-    let saveAgain = false;
-    let polling = false;
-    let ready = false;
+    const doc = new Y.Doc();
+    const sharedText = doc.getText("notebook");
+    const seen = new Set();
+    let lastSeenAt = 0;
+    let queuedUpdates = [];
+    let pushTimer = null;
+    let pulling = false;
+    let pushing = false;
+    let retryPush = false;
 
-    function setStatus(kind, label) {
+    function setStatus(kind, label, detail) {
       status.className = "status " + kind;
       statusText.textContent = label;
+      if (detail) syncText.textContent = detail;
     }
 
     function updateCount() {
@@ -82,93 +83,124 @@
       count.textContent = n.toLocaleString() + (n === 1 ? " character" : " characters");
     }
 
-    async function requestText() {
-      const response = await fetch(API + "?_=" + Date.now(), { cache: "no-store" });
-      if (!response.ok) throw new Error("Could not read notebook");
-      return response.json();
-    }
+    function renderSharedText() {
+      const next = sharedText.toString();
+      const previous = note.value;
+      if (next === previous) return;
 
-    async function loadNotebook() {
-      try {
-        const data = await requestText();
-        lastSynced = data.text || "";
-        note.value = lastSynced;
-        updateCount();
-        ready = true;
-        setStatus("online", "Connected");
-        saveText.textContent = "All changes synced";
-      } catch {
-        setStatus("offline", "Offline");
-        saveText.textContent = "Could not connect. Retrying…";
+      let prefix = 0;
+      while (prefix < previous.length && prefix < next.length && previous[prefix] === next[prefix]) prefix++;
+      let suffix = 0;
+      while (suffix < previous.length - prefix && suffix < next.length - prefix &&
+             previous[previous.length - 1 - suffix] === next[next.length - 1 - suffix]) suffix++;
+
+      const oldEnd = previous.length - suffix;
+      const newEnd = next.length - suffix;
+      const mapPosition = (position) => {
+        if (position <= prefix) return position;
+        if (position >= oldEnd) return Math.max(prefix, position + (newEnd - oldEnd));
+        return newEnd;
+      };
+
+      const start = mapPosition(note.selectionStart);
+      const end = mapPosition(note.selectionEnd);
+      note.value = next;
+      if (document.activeElement === note) {
+        try { note.setSelectionRange(start, end); } catch {}
       }
+      updateCount();
     }
 
-    async function saveNotebook() {
-      if (!ready) return;
-      if (saving) { saveAgain = true; return; }
-      const text = note.value;
-      if (text === lastSynced) return;
+    function updateSharedText(next) {
+      const previous = sharedText.toString();
+      if (next === previous) return;
 
-      saving = true;
-      saveAgain = false;
-      setStatus("saving", "Saving");
-      saveText.textContent = "Saving changes…";
+      let prefix = 0;
+      while (prefix < previous.length && prefix < next.length && previous[prefix] === next[prefix]) prefix++;
+      let suffix = 0;
+      while (suffix < previous.length - prefix && suffix < next.length - prefix &&
+             previous[previous.length - 1 - suffix] === next[next.length - 1 - suffix]) suffix++;
+
+      const removeCount = previous.length - prefix - suffix;
+      const insertText = next.slice(prefix, next.length - suffix);
+
+      doc.transact(() => {
+        if (removeCount) sharedText.delete(prefix, removeCount);
+        if (insertText) sharedText.insert(prefix, insertText);
+      }, LOCAL);
+    }
+
+    function queueUpdate(update) {
+      queuedUpdates.push(update);
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(flushUpdates, 120);
+      setStatus("syncing", "Syncing", "Sending changes…");
+    }
+
+    async function flushUpdates() {
+      if (pushing || queuedUpdates.length === 0) return;
+      pushing = true;
+      retryPush = false;
+
+      const batch = Y.mergeUpdates(queuedUpdates);
+      queuedUpdates = [];
 
       try {
         const response = await fetch(API, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text })
+          method: "POST",
+          headers: { "Content-Type": "application/octet-stream" },
+          body: batch
         });
-        if (!response.ok) throw new Error("Save failed");
-        lastSynced = text;
-        setStatus("online", "Connected");
-        saveText.textContent = "All changes synced";
-        if (note.value !== text) saveAgain = true;
-      } catch {
-        setStatus("offline", "Retrying");
-        saveText.textContent = "Save failed. Retrying…";
-        saveAgain = true;
+        if (!response.ok) throw new Error("Update rejected");
+        setStatus("online", "Connected", "All changes synced");
+      } catch (error) {
+        queuedUpdates.unshift(batch);
+        retryPush = true;
+        setStatus("offline", "Reconnecting", "Waiting to send changes…");
       } finally {
-        saving = false;
-        if (saveAgain) {
-          clearTimeout(saveTimer);
-          saveTimer = setTimeout(saveNotebook, 700);
+        pushing = false;
+        if (queuedUpdates.length || retryPush) {
+          clearTimeout(pushTimer);
+          pushTimer = setTimeout(flushUpdates, 900);
         }
       }
     }
 
-    async function checkForChanges() {
-      if (!ready || polling || saving || Date.now() - lastLocalEdit < 1600) return;
-      polling = true;
+    async function pullUpdates() {
+      if (pulling) return;
+      pulling = true;
       try {
-        const data = await requestText();
-        const remoteText = data.text || "";
-        if (remoteText !== lastSynced) {
-          lastSynced = remoteText;
-          if (remoteText !== note.value) {
-            note.value = remoteText;
-            updateCount();
-          }
-          setStatus("online", "Connected");
-          saveText.textContent = "Updated from another device";
-        } else {
-          setStatus("online", "Connected");
+        const response = await fetch(API + "?since=" + encodeURIComponent(lastSeenAt), { cache: "no-store" });
+        if (!response.ok) throw new Error("Sync request failed");
+        const payload = await response.json();
+
+        for (const item of payload.updates || []) {
+          if (seen.has(item.id)) continue;
+          seen.add(item.id);
+          lastSeenAt = Math.max(lastSeenAt, item.at || 0);
+
+          const binary = Uint8Array.from(atob(item.update), char => char.charCodeAt(0));
+          Y.applyUpdate(doc, binary, REMOTE);
         }
-      } catch {
-        setStatus("offline", "Reconnecting");
-        saveText.textContent = "Connection interrupted. Retrying…";
+
+        setStatus(queuedUpdates.length || pushing ? "syncing" : "online",
+                  queuedUpdates.length || pushing ? "Syncing" : "Connected",
+                  queuedUpdates.length || pushing ? "Sending changes…" : "All changes synced");
+      } catch (error) {
+        setStatus("offline", "Reconnecting", "Connection interrupted · retrying");
       } finally {
-        polling = false;
+        pulling = false;
       }
     }
+
+    doc.on("update", (update, origin) => {
+      renderSharedText();
+      if (origin !== REMOTE) queueUpdate(update);
+    });
 
     note.addEventListener("input", () => {
       updateCount();
-      lastLocalEdit = Date.now();
-      clearTimeout(saveTimer);
-      saveText.textContent = "Unsaved changes";
-      saveTimer = setTimeout(saveNotebook, 650);
+      updateSharedText(note.value);
     });
 
     document.getElementById("copyBtn").addEventListener("click", async () => {
@@ -185,20 +217,15 @@
 
     document.getElementById("clearBtn").addEventListener("click", () => {
       if (!note.value || !confirm("Clear the shared notebook for everyone?")) return;
-      note.value = "";
-      updateCount();
-      lastLocalEdit = Date.now();
-      clearTimeout(saveTimer);
-      saveNotebook();
+      doc.transact(() => sharedText.delete(0, sharedText.length), LOCAL);
     });
 
-    loadNotebook().then(() => {
-      setInterval(checkForChanges, 2500);
-    });
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) checkForChanges();
-    });
     updateCount();
+    await pullUpdates();
+    setInterval(pullUpdates, 700);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) pullUpdates();
+    });
   </script>
 </body>
 </html>
