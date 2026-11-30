@@ -1,95 +1,106 @@
 from http.server import BaseHTTPRequestHandler
-from urllib.parse import parse_qs, urlparse
-from datetime import datetime, timezone
-import base64
+from urllib.parse import urlsplit, parse_qs
 import json
+import re
 import sys
 import uuid
 
 from vercel.blob import sync as blob
+from vercel.blob.errors import BlobNotFoundError
 
-UPDATE_PREFIX = "notebook/updates/"
-MAX_UPDATE_BYTES = 500_000
-OVERLAP_MS = 2_000
+PREFIX = "updates/"
+LEGACY_PATH = "notebook.txt"
+MAX_UPDATE_BYTES = 256_000
+ID_PATTERN = re.compile(r"^[a-f0-9]{32}$")
 
 
 class handler(BaseHTTPRequestHandler):
-    def _send_json(self, status, payload):
-        body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    def send_json(self, status, payload):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store, max-age=0")
-        self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(body)
 
+    def send_bytes(self, status, body):
+        self.send_response(status)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store, max-age=0")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def get_manifest(self):
+        updates = []
+        for item in blob.query_blobs(prefix=PREFIX, page_size=1000):
+            pathname = item.pathname
+            if not pathname.startswith(PREFIX) or not pathname.endswith(".bin"):
+                continue
+            update_id = pathname[len(PREFIX):-4]
+            if ID_PATTERN.fullmatch(update_id):
+                updates.append({"id": update_id})
+
+        # Legacy text is returned only while no CRDT updates have been created.
+        legacy_text = ""
+        if not updates:
+            try:
+                legacy = blob.get_blob(LEGACY_PATH, access="private")
+                legacy_text = legacy.body.decode("utf-8")
+            except BlobNotFoundError:
+                pass
+
+        return {"updates": updates, "legacyText": legacy_text}
+
     def do_GET(self):
+        query = parse_qs(urlsplit(self.path).query)
+        update_ids = query.get("id", [])
+        if update_ids:
+            update_id = update_ids[0]
+            if not ID_PATTERN.fullmatch(update_id):
+                return self.send_json(400, {"error": "Invalid update id"})
+            try:
+                result = blob.get_blob(f"{PREFIX}{update_id}.bin", access="private")
+                return self.send_bytes(200, result.body)
+            except BlobNotFoundError:
+                return self.send_json(404, {"error": "Update not found"})
+            except Exception as exc:
+                print(f"Notebook update read failed: {exc}", file=sys.stderr)
+                return self.send_json(502, {"error": "Storage temporarily unavailable"})
+
         try:
-            query = parse_qs(urlparse(self.path).query)
-            since_ms = max(0, int(query.get("since", ["0"])[0]))
-            cutoff_ms = max(0, since_ms - OVERLAP_MS)
-            updates = []
-            newest_ms = since_ms
-
-            # Each edit is a new immutable Blob. There is no shared mutable
-            # document file to overwrite, so devices cannot race to replace it.
-            for item in blob.query_blobs(prefix=UPDATE_PREFIX, page_size=1000):
-                uploaded_at = getattr(item, "uploaded_at", None)
-                if uploaded_at is None:
-                    continue
-                if uploaded_at.tzinfo is None:
-                    uploaded_at = uploaded_at.replace(tzinfo=timezone.utc)
-                at_ms = int(uploaded_at.timestamp() * 1000)
-                if at_ms < cutoff_ms:
-                    continue
-
-                result = blob.get_blob(item.url, access="private")
-                updates.append({
-                    "id": item.pathname,
-                    "at": at_ms,
-                    "update": base64.b64encode(result.body).decode("ascii"),
-                })
-                newest_ms = max(newest_ms, at_ms)
-
-            updates.sort(key=lambda update: (update["at"], update["id"]))
-            server_time_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
-            return self._send_json(200, {"updates": updates, "serverTime": server_time_ms, "cursor": server_time_ms})
+            return self.send_json(200, self.get_manifest())
         except Exception as exc:
-            print(f"Notebook sync read failed: {exc}", file=sys.stderr)
-            return self._send_json(502, {"error": "Could not read notebook updates"})
+            print(f"Notebook manifest failed: {exc}", file=sys.stderr)
+            return self.send_json(502, {"error": "Could not read shared notebook"})
 
     def do_POST(self):
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
-            return self._send_json(400, {"error": "Invalid request length"})
+            return self.send_json(400, {"error": "Invalid request length"})
 
         if length <= 0 or length > MAX_UPDATE_BYTES:
-            return self._send_json(413, {"error": "Update is too large"})
+            return self.send_json(413, {"error": "Update is empty or too large"})
 
         update = self.rfile.read(length)
-        if not update:
-            return self._send_json(400, {"error": "Empty update"})
+        if len(update) != length:
+            return self.send_json(400, {"error": "Incomplete update"})
 
-        pathname = UPDATE_PREFIX + uuid.uuid4().hex + ".bin"
+        update_id = uuid.uuid4().hex
         try:
-            uploaded = blob.put_blob(
-                pathname,
+            blob.put_blob(
+                f"{PREFIX}{update_id}.bin",
                 update,
                 access="private",
-                content_type="application/octet-stream",
                 add_random_suffix=False,
-                allow_overwrite=False,
+                content_type="application/octet-stream",
             )
-            return self._send_json(201, {
-                "ok": True,
-                "id": uploaded.pathname,
-                "etag": uploaded.etag,
-            })
+            return self.send_json(201, {"ok": True, "id": update_id})
         except Exception as exc:
-            print(f"Notebook sync write failed: {exc}", file=sys.stderr)
-            return self._send_json(502, {"error": "Could not save notebook update"})
+            print(f"Notebook update save failed: {exc}", file=sys.stderr)
+            return self.send_json(502, {"error": "Could not save update"})
 
     def do_OPTIONS(self):
         self.send_response(204)
