@@ -1,20 +1,22 @@
 # Notebook
 
-A minimal shared text notebook deployed on Vercel.
+A small shared text notebook deployed on Vercel.
 
-## Architecture
+## How sync works
 
-- Static, mobile-first HTML/CSS/JavaScript interface.
-- Small Python Vercel function.
-- Private Vercel Blob storage.
-- Yjs CRDT updates are stored as separate immutable files.
-- Devices exchange updates every 700 ms; concurrent edits merge instead of replacing the entire document.
-- No Node.js server, Firebase, Redis, or database.
+- The browser uses Yjs, a CRDT, for collaborative text edits.
+- Each edit is saved as its own immutable update in private Vercel Blob storage.
+- Devices fetch new updates roughly every 850 ms and apply them locally.
+- Yjs updates merge deterministically even when they arrive in a different order or more than once.
+- No Node.js server, Firebase, Redis, or database is used.
 
-## Run / deploy
+## Runtime
 
-Vercel uses Python 3.12 and installs `vercel-blob==0.6.0` from `requirements.txt`. The Vercel Blob store is connected to the project.
+- Static HTML/CSS/JavaScript frontend.
+- One Python 3.12 Vercel Function.
+- One private Vercel Blob store.
+- Yjs is loaded from the browser as an ES module.
 
 ## Notes
 
-Anyone with the Notebook link can read and edit the document. The Blob store is private and is accessed only by the Python API. The editor is intended for shared plain text; simultaneous edits converge using Yjs. Updates are append-only, so storage history grows as edits are made.
+Anyone with the Notebook link can view and edit the shared text. Updates are retained in Blob as an append-only event history. The interface is designed for a small shared scratchpad, not a large multi-document editor.
