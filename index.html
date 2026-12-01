@@ -1,138 +1,87 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f5f5f7">
-<meta name="description" content="One shared notebook that stays in sync across devices.">
-<title>Notebook</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f5f7"><meta name="description" content="A shared rich-text notebook."><title>Notebook</title>
 <style>
-:root{color-scheme:light;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#1d1d1f;background:#f5f5f7;font-synthesis:none}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;min-height:100dvh;display:flex;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom))}
-main{width:min(100%,850px);display:flex;flex-direction:column;min-height:calc(100dvh - 44px)}
-header{display:flex;align-items:center;justify-content:space-between;padding:8px 2px 22px}
-.brand{font-size:17px;font-weight:650;letter-spacing:-.45px}
-.status{display:inline-flex;align-items:center;gap:7px;color:#86868b;font-size:12px}
-.dot{width:7px;height:7px;border-radius:50%;background:#c7c7cc}
-.status.online .dot{background:#30a46c}
-.status.saving .dot{background:#e0a12d}
-.status.offline .dot{background:#d14a4a}
-.paper{flex:1;display:flex;flex-direction:column;background:#fff;border:1px solid #e8e8ed;border-radius:17px;box-shadow:0 8px 30px rgba(0,0,0,.035);overflow:hidden;min-height:65vh}
-.paper-top{display:flex;align-items:center;justify-content:space-between;padding:17px 20px;border-bottom:1px solid #f0f0f2}
-.paper-title{font-size:13px;font-weight:600;color:#6e6e73}
-.actions{display:flex;gap:8px}
-button{border:0;background:#f5f5f7;color:#424245;border-radius:8px;padding:8px 12px;font:inherit;font-size:12px;font-weight:550;cursor:pointer}
-button:active{transform:scale(.98)}
-button:hover{background:#ebebef}
-textarea{flex:1;width:100%;min-height:60vh;resize:none;border:0;outline:0;padding:24px;color:#252528;background:transparent;font:15px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.01em}
-textarea::placeholder{color:#b5b5bb}
-footer{display:flex;justify-content:space-between;gap:12px;padding:13px 3px;color:#98989e;font-size:11px}
-@media(max-width:540px){body{padding-left:10px;padding-right:10px}main{min-height:calc(100dvh - 36px)}.paper{border-radius:13px;min-height:72vh}.paper-top{padding:13px 14px}textarea{padding:18px 16px;font-size:16px}button{padding:8px 10px}}
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#202124;background:#f5f5f7;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:max(18px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom))}
+main{width:min(100%,980px);margin:auto}.top{display:flex;align-items:center;justify-content:space-between;padding:8px 3px 18px}.brand{font-size:18px;font-weight:680;letter-spacing:-.5px}.status{font-size:12px;color:#777;display:flex;align-items:center;gap:7px}.dot{width:7px;height:7px;border-radius:50%;background:#aaa}.online .dot{background:#21a366}.saving .dot{background:#d69b24}.offline .dot{background:#d34b4b}
+.sheet{background:#fff;border:1px solid #e8e8ed;border-radius:16px;box-shadow:0 8px 30px #00000008;overflow:hidden}.doc-head{padding:17px 20px;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between;gap:12px}.doc-title{font-size:13px;font-weight:650;color:#5d5d63}.actions,.toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+button{border:0;border-radius:8px;background:#f3f3f5;color:#343438;padding:8px 11px;font:inherit;font-size:12px;font-weight:560;cursor:pointer}button:hover{background:#e9e9ed}button:disabled{opacity:.4;cursor:default}.toolbar{padding:10px 14px;border-bottom:1px solid #eee;gap:5px}.toolbar button{min-width:34px;padding:8px 9px}.toolbar button.active{background:#e5edff;color:#174ea6}.sep{height:22px;width:1px;background:#e5e5e8;margin:0 4px}
+.editor{padding:25px clamp(17px,4vw,42px);min-height:58vh;outline:none;font-size:16px;line-height:1.75;overflow-wrap:anywhere}.editor:focus{outline:none}.editor p{margin:0 0 1em}.editor h1{font-size:2em;line-height:1.2;letter-spacing:-.04em;margin:.7em 0 .45em}.editor h2{font-size:1.5em;line-height:1.3;letter-spacing:-.03em;margin:.8em 0 .45em}.editor h3{font-size:1.2em;margin:.8em 0 .4em}.editor ul,.editor ol{padding-left:1.5em}.editor blockquote{border-left:3px solid #d7dce4;margin:1.2em 0;padding:.2em 0 .2em 1em;color:#666}.editor pre{background:#202124;color:#f4f4f4;border-radius:9px;padding:15px;overflow:auto;font-size:13px}.editor code{background:#f1f1f3;border-radius:4px;padding:2px 4px;font-size:.9em}.editor pre code{background:transparent;padding:0}.editor hr{border:0;border-top:1px solid #ddd;margin:2em 0}.editor a{color:#1769c2;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.editor img{max-width:100%;height:auto;border-radius:10px;display:block;margin:16px 0}.editor p.is-editor-empty:first-child:before{content:attr(data-placeholder);float:left;color:#aaa;pointer-events:none;height:0}
+.preview-area{border-top:1px solid #eee;padding:15px 20px 20px;display:none}.preview-area.visible{display:block}.preview-heading{font-size:12px;color:#777;font-weight:650;margin-bottom:10px}.previews{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.preview{display:flex;gap:12px;text-decoration:none;color:inherit;border:1px solid #ececf0;border-radius:10px;overflow:hidden;min-width:0;background:#fff}.preview img{width:92px;min-height:92px;object-fit:cover;background:#f1f1f3}.preview-copy{padding:10px 10px 10px 0;min-width:0}.preview-domain{font-size:10px;color:#888}.preview-title{font-size:12px;font-weight:650;line-height:1.35;margin:4px 0}.preview-desc{font-size:11px;color:#777;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bottom{display:flex;justify-content:space-between;gap:12px;padding:12px 3px;color:#888;font-size:11px}
+.history{display:none;margin-top:12px;background:#fff;border:1px solid #e8e8ed;border-radius:13px;padding:16px}.history.open{display:block}.history-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.history-title{font-size:13px;font-weight:650}.history-list{display:grid;gap:8px}.history-item{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #f0f0f2;padding:10px 0}.history-date{font-size:12px;color:#555}.history-empty{font-size:12px;color:#888;padding:8px 0}
+@media(max-width:560px){body{padding-left:8px;padding-right:8px}.doc-head{padding:13px}.toolbar{padding:8px}.editor{padding:19px 16px;min-height:65vh;font-size:16px}.preview-area{padding:13px}.actions{gap:5px}.actions button{padding:8px}.preview img{width:76px}.history-item{align-items:flex-start}}
 </style>
 </head>
-<body>
-<main>
-<header><div class="brand">Notebook</div><div class="status" id="status"><span class="dot"></span><span id="statusText">Connecting</span></div></header>
-<section class="paper" aria-label="Shared notebook">
-  <div class="paper-top"><div class="paper-title">Your shared text</div><div class="actions"><button id="copyBtn" type="button">Copy</button><button id="clearBtn" type="button">Clear</button></div></div>
-  <textarea id="note" spellcheck="false" placeholder="Start typing… Other devices will receive your changes." aria-label="Shared text" disabled></textarea>
+<body><main>
+<header class="top"><div class="brand">Notebook</div><div class="status" id="status"><span class="dot"></span><span id="statusText">Connecting</span></div></header>
+<section class="sheet">
+ <div class="doc-head"><div class="doc-title">Shared document</div><div class="actions"><button id="historyBtn">History</button><button id="copyBtn">Copy</button></div></div>
+ <div class="toolbar" id="toolbar">
+  <button data-cmd="bold" title="Bold"><b>B</b></button><button data-cmd="italic" title="Italic"><i>I</i></button><button data-cmd="underline" title="Underline"><u>U</u></button><button data-cmd="strike" title="Strikethrough"><s>S</s></button><span class="sep"></span>
+  <button data-cmd="h1" title="Heading 1">H1</button><button data-cmd="h2" title="Heading 2">H2</button><button data-cmd="paragraph" title="Paragraph">¶</button><span class="sep"></span>
+  <button data-cmd="bullet" title="Bulleted list">• List</button><button data-cmd="ordered" title="Numbered list">1. List</button><button data-cmd="quote" title="Quote">❞</button><button data-cmd="code" title="Code block">{ }</button><span class="sep"></span>
+  <button data-cmd="link" title="Insert link">Link</button><button data-cmd="image" title="Insert image">Image</button><button data-cmd="hr" title="Divider">—</button><span class="sep"></span>
+  <button data-cmd="undo" title="Undo">↶</button><button data-cmd="redo" title="Redo">↷</button>
+ </div>
+ <div id="editor" class="editor"></div>
+ <div class="preview-area" id="previewArea"><div class="preview-heading">LINK PREVIEWS</div><div class="previews" id="previews"></div></div>
 </section>
-<footer><span id="saveText">Opening shared notebook</span><span id="count">0 characters</span></footer>
+<section class="history" id="historyPanel"><div class="history-head"><div class="history-title">Document history</div><button id="saveVersion">Save version</button></div><div class="history-list" id="historyList"><div class="history-empty">Loading history…</div></div></section>
+<footer class="bottom"><span id="saveText">Opening shared notebook</span><span id="count">0 words</span></footer>
 </main>
 <script type="module">
 import * as Y from "https://esm.sh/yjs@13.6.27";
-const API="/api/notebook",REMOTE=Symbol("remote");
-const note=document.getElementById("note"),status=document.getElementById("status"),statusText=document.getElementById("statusText"),saveText=document.getElementById("saveText"),count=document.getElementById("count");
-const doc=new Y.Doc(),sharedText=doc.getText("shared-notebook"),knownUpdates=new Set();
-let uploadQueue=[],uploadTimer=null,pollTimer=null,polling=false,uploading=false,ready=false,reconnectDelay=800;
+import {Editor} from "https://esm.sh/@tiptap/core@3.11.0";
+import StarterKit from "https://esm.sh/@tiptap/starter-kit@3.11.0";
+import Link from "https://esm.sh/@tiptap/extension-link@3.11.0";
+import Image from "https://esm.sh/@tiptap/extension-image@3.11.0";
+import Placeholder from "https://esm.sh/@tiptap/extension-placeholder@3.11.0";
+import Collaboration from "https://esm.sh/@tiptap/extension-collaboration@3.11.0";
 
-function setStatus(kind,label){status.className="status "+kind;statusText.textContent=label}
-function updateCount(){const n=note.value.length;count.textContent=n.toLocaleString()+(n===1?" character":" characters")}
-function preserveSelectionAndRender(){
-  const next=sharedText.toString();if(next===note.value)return;
-  const previous=note.value,start=note.selectionStart,end=note.selectionEnd;let prefix=0;
-  while(prefix<previous.length&&prefix<next.length&&previous[prefix]===next[prefix])prefix++;
-  let suffix=0;while(suffix<previous.length-prefix&&suffix<next.length-prefix&&previous[previous.length-1-suffix]===next[next.length-1-suffix])suffix++;
-  const oldEnd=previous.length-suffix,newEnd=next.length-suffix;
-  const mapPosition=p=>p<=prefix?p:p>=oldEnd?Math.max(0,p+newEnd-oldEnd):newEnd;
-  const focused=document.activeElement===note;note.value=next;updateCount();
-  if(focused)note.setSelectionRange(Math.min(next.length,mapPosition(start)),Math.min(next.length,mapPosition(end)));
+const API="/api/notebook",REMOTE=Symbol("remote"),doc=new Y.Doc(),knownUpdates=new Set();
+const legacyText=doc.getText("shared-notebook");
+let editor=null,ready=false,polling=false,uploading=false,uploadQueue=[],uploadTimer=null,pollTimer=null,retry=900,previewTimer=null;
+const $=id=>document.getElementById(id),status=$("status"),statusText=$("statusText"),saveText=$("saveText");
+function state(kind,label){status.className="status "+kind;statusText.textContent=label}
+function wordCount(){const text=editor?.getText()||"";$("count").textContent=(text.trim()?text.trim().split(/\s+/).length:0).toLocaleString()+" words"}
+function queueUpdate(update){if(!ready)return;uploadQueue.push(update);clearTimeout(uploadTimer);uploadTimer=setTimeout(flushUpdates,120);state("saving","Syncing");saveText.textContent="Saving changes…"}
+async function flushUpdates(){if(uploading||!uploadQueue.length||!ready)return;clearTimeout(uploadTimer);uploadTimer=null;uploading=true;const batch=uploadQueue.splice(0);try{const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:Y.mergeUpdates(batch)});if(!response.ok)throw Error("Save failed");const data=await response.json();if(data.id)knownUpdates.add(data.id);state("online","Live");saveText.textContent="All changes synced";retry=900}catch{uploadQueue=batch.concat(uploadQueue);state("offline","Retrying");saveText.textContent="Offline · changes queued";retry=Math.min(retry*2,8000)}finally{uploading=false;if(uploadQueue.length)uploadTimer=setTimeout(flushUpdates,retry)}}
+async function manifest(){const r=await fetch(API+"?manifest=1&_="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("Manifest failed");return r.json()}
+async function applyRemote(id){if(knownUpdates.has(id))return;const r=await fetch(API+"?id="+encodeURIComponent(id),{cache:"no-store"});if(!r.ok)throw Error("Update fetch failed");Y.applyUpdate(doc,new Uint8Array(await r.arrayBuffer()),REMOTE);knownUpdates.add(id)}
+async function sync(){if(!ready||polling||document.hidden)return;polling=true;try{const m=await manifest(),newOnes=(m.updates||[]).filter(x=>!knownUpdates.has(x.id));if(newOnes.length){await Promise.all(newOnes.map(x=>applyRemote(x.id)));state("online","Live");saveText.textContent="Changes received"}else if(!uploading&&!uploadQueue.length){state("online","Live");saveText.textContent="All changes synced"}retry=900}catch{state("offline","Reconnecting");saveText.textContent="Reconnecting…"}finally{polling=false}}
+doc.on("update",(update,origin)=>{if(origin!==REMOTE)queueUpdate(update);wordCount()});
+function createEditor(){
+ editor=new Editor({element:$("editor"),extensions:[
+  StarterKit.configure({undoRedo:false}),
+  Link.configure({openOnClick:true,autolink:true,linkOnPaste:true,HTMLAttributes:{target:"_blank",rel:"noopener noreferrer nofollow"}}),
+  Image.configure({allowBase64:false,HTMLAttributes:{loading:"lazy"}}),
+  Placeholder.configure({placeholder:"Write anything… Paste a link, add images, format text, or build a document."}),
+  Collaboration.configure({document:doc,field:"content"})
+ ],editorProps:{attributes:{class:"editor-content","aria-label":"Shared rich text notebook"}} ,onUpdate:()=>{wordCount();schedulePreviews()},onSelectionUpdate:()=>refreshToolbar()});
 }
-function applyLocalText(next){
-  const previous=sharedText.toString();if(previous===next)return;let prefix=0;
-  while(prefix<previous.length&&prefix<next.length&&previous[prefix]===next[prefix])prefix++;
-  let suffix=0;while(suffix<previous.length-prefix&&suffix<next.length-prefix&&previous[previous.length-1-suffix]===next[next.length-1-suffix])suffix++;
-  const removeLength=previous.length-prefix-suffix,insertText=next.slice(prefix,next.length-suffix);
-  doc.transact(()=>{if(removeLength)sharedText.delete(prefix,removeLength);if(insertText)sharedText.insert(prefix,insertText)},"local");
+function refreshToolbar(){if(!editor)return;const map={bold:"bold",italic:"italic",underline:"underline",strike:"strike",h1:"heading",h2:"heading",bullet:"bulletList",ordered:"orderedList",quote:"blockquote",code:"codeBlock"};document.querySelectorAll("[data-cmd]").forEach(b=>{const cmd=b.dataset.cmd;let active=false;if(cmd==="h1")active=editor.isActive("heading",{level:1});else if(cmd==="h2")active=editor.isActive("heading",{level:2});else if(map[cmd])active=editor.isActive(map[cmd]);b.classList.toggle("active",active)})}
+$("toolbar").addEventListener("mousedown",e=>{if(e.target.closest("button"))e.preventDefault()});
+$("toolbar").addEventListener("click",e=>{const b=e.target.closest("button[data-cmd]");if(!b||!editor)return;const c=b.dataset.cmd,chain=editor.chain().focus();const actions={bold:()=>chain.toggleBold().run(),italic:()=>chain.toggleItalic().run(),underline:()=>chain.toggleUnderline().run(),strike:()=>chain.toggleStrike().run(),h1:()=>chain.toggleHeading({level:1}).run(),h2:()=>chain.toggleHeading({level:2}).run(),paragraph:()=>chain.setParagraph().run(),bullet:()=>chain.toggleBulletList().run(),ordered:()=>chain.toggleOrderedList().run(),quote:()=>chain.toggleBlockquote().run(),code:()=>chain.toggleCodeBlock().run(),hr:()=>chain.setHorizontalRule().run(),undo:()=>chain.undo().run(),redo:()=>chain.redo().run(),link:()=>{const old=editor.getAttributes("link").href;const url=prompt("Enter the link URL",old||"https://");if(url===null)return;if(!url.trim())chain.extendMarkRange("link").unsetLink().run();else chain.extendMarkRange("link").setLink({href:url.trim()}).run()},image:()=>{const url=prompt("Enter an image URL (https://…)");if(url)chain.setImage({src:url.trim(),alt:"Notebook image"}).run()}};actions[c]?.();refreshToolbar();schedulePreviews()});
+async function loadMetadata(url){const r=await fetch(API+"?meta="+encodeURIComponent(url),{cache:"no-store"});if(!r.ok)throw Error("Metadata unavailable");return r.json()}
+function schedulePreviews(){clearTimeout(previewTimer);previewTimer=setTimeout(renderPreviews,650)}
+async function renderPreviews(){
+ if(!editor)return;const holder=document.createElement("div");holder.innerHTML=editor.getHTML();const urls=[...new Set([...holder.querySelectorAll("a[href]")].map(a=>a.href).filter(h=>/^https?:\/\//i.test(h)))].slice(0,8);
+ const area=$("previewArea"),target=$("previews");if(!urls.length){area.classList.remove("visible");target.replaceChildren();return}
+ area.classList.add("visible");target.replaceChildren();
+ for(const url of urls){const card=document.createElement("div");card.className="preview";card.innerHTML='<div class="preview-copy"><div class="preview-domain">Loading link details…</div><div class="preview-title"></div><div class="preview-desc"></div></div>';target.append(card);
+  try{const meta=await loadMetadata(url);const a=document.createElement("a");a.className="preview";a.href=url;a.target="_blank";a.rel="noopener noreferrer";if(meta.image){const img=document.createElement("img");img.src=meta.image;img.alt="";img.loading="lazy";a.append(img)}const copy=document.createElement("div");copy.className="preview-copy";const domain=document.createElement("div");domain.className="preview-domain";domain.textContent=meta.domain||new URL(url).hostname;const title=document.createElement("div");title.className="preview-title";title.textContent=meta.title||url;const desc=document.createElement("div");desc.className="preview-desc";desc.textContent=meta.description||"";copy.append(domain,title,desc);a.append(copy);card.replaceWith(a)}catch{card.remove()}
+ }
 }
-function queueUpdate(update){
-  if(!ready)return;uploadQueue.push(update);clearTimeout(uploadTimer);uploadTimer=setTimeout(flushUpdates,140);
-  setStatus("saving","Syncing");saveText.textContent="Sending changes to shared notebook…";
-}
-async function flushUpdates(){
-  if(uploading||uploadQueue.length===0||!ready)return;
-  clearTimeout(uploadTimer);uploadTimer=null;uploading=true;
-  const batch=uploadQueue.splice(0,uploadQueue.length);
-  try{
-    const update=Y.mergeUpdates(batch),response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:update});
-    if(!response.ok)throw new Error("Update was not accepted");
-    const result=await response.json();if(result.id)knownUpdates.add(result.id);
-    setStatus("online","Live");saveText.textContent="All changes synced";reconnectDelay=800;
-  }catch{
-    uploadQueue=batch.concat(uploadQueue);setStatus("offline","Retrying");saveText.textContent="Connection interrupted · retrying";
-    reconnectDelay=Math.min(reconnectDelay*2,8000);
-  }finally{
-    uploading=false;
-    if(uploadQueue.length){clearTimeout(uploadTimer);uploadTimer=setTimeout(flushUpdates,reconnectDelay)}
-  }
-}
-async function fetchManifest(){
-  const response=await fetch(API+"?manifest=1&_="+Date.now(),{cache:"no-store"});
-  if(!response.ok)throw new Error("Could not read update list");return response.json();
-}
-async function fetchAndApply(id){
-  if(knownUpdates.has(id))return;
-  const response=await fetch(API+"?id="+encodeURIComponent(id),{cache:"no-store"});
-  if(!response.ok)throw new Error("Could not download an update");
-  Y.applyUpdate(doc,new Uint8Array(await response.arrayBuffer()),REMOTE);knownUpdates.add(id);
-}
-async function syncOnce(){
-  if(polling||!ready||document.hidden)return;polling=true;
-  try{
-    const manifest=await fetchManifest(),unseen=(manifest.updates||[]).filter(item=>!knownUpdates.has(item.id));
-    if(unseen.length){await Promise.all(unseen.map(item=>fetchAndApply(item.id)));setStatus("online","Live");saveText.textContent="Updated from another device"}
-    else if(!uploading&&uploadQueue.length===0){setStatus("online","Live");saveText.textContent="All changes synced"}
-    reconnectDelay=800;
-  }catch{setStatus("offline","Reconnecting");saveText.textContent="Reconnecting to shared notebook…"}
-  finally{polling=false}
-}
-doc.on("update",(update,origin)=>{preserveSelectionAndRender();if(origin!==REMOTE)queueUpdate(update)});
-sharedText.observe(preserveSelectionAndRender);
-note.addEventListener("input",()=>{updateCount();applyLocalText(note.value)});
-document.getElementById("copyBtn").addEventListener("click",async()=>{
-  try{await navigator.clipboard.writeText(note.value);const b=document.getElementById("copyBtn");b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1200)}
-  catch{note.select();document.execCommand("copy")}
-});
-document.getElementById("clearBtn").addEventListener("click",()=>{
-  if(!note.value||!confirm("Clear the shared notebook for everyone?"))return;
-  sharedText.delete(0,sharedText.length);
-});
-async function initialise(){
-  setStatus("","Loading");
-  try{
-    const manifest=await fetchManifest();
-    for(const item of manifest.updates||[])await fetchAndApply(item.id);
-    const seedLegacy=(manifest.updates||[]).length===0&&Boolean(manifest.legacyText);
-    if(seedLegacy)sharedText.insert(0,manifest.legacyText);
-    preserveSelectionAndRender();ready=true;note.disabled=false;
-    setStatus("online","Live");saveText.textContent="Connected · live sync enabled";
-    if(seedLegacy)queueUpdate(Y.encodeStateAsUpdate(doc));
-    if(uploadQueue.length)flushUpdates();
-    if(!pollTimer)pollTimer=setInterval(syncOnce,850);
-  }catch{setStatus("offline","Offline");saveText.textContent="Could not load notebook. Retrying…";setTimeout(initialise,reconnectDelay);reconnectDelay=Math.min(reconnectDelay*2,8000)}
-}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncOnce()});
-updateCount();initialise();
-</script>
-</body></html>
+async function refreshHistory(){const list=$("historyList");list.innerHTML='<div class="history-empty">Loading history…</div>';try{const r=await fetch(API+"?history=1&_="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error();const data=await r.json();list.replaceChildren();if(!data.snapshots.length){list.innerHTML='<div class="history-empty">No saved versions yet. Save a version to create your first checkpoint.</div>';return}for(const item of data.snapshots){const row=document.createElement("div");row.className="history-item";const date=document.createElement("div");date.className="history-date";date.textContent=new Date(item.timestamp).toLocaleString();const restore=document.createElement("button");restore.textContent="Restore";restore.addEventListener("click",()=>restoreSnapshot(item.id));row.append(date,restore);list.append(row)}}catch{list.innerHTML='<div class="history-empty">Could not load history. Try again.</div>'}}
+async function saveSnapshot(){if(!editor)return;const b=$("saveVersion");b.disabled=true;b.textContent="Saving…";try{const r=await fetch(API+"?snapshot=1",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:editor.getJSON()})});if(!r.ok)throw Error();await refreshHistory();b.textContent="Saved"}catch{b.textContent="Failed"}finally{setTimeout(()=>{b.textContent="Save version";b.disabled=false},1200)}}
+async function restoreSnapshot(id){if(!confirm("Restore this version? The current document will be replaced for everyone."))return;try{const r=await fetch(API+"?snapshot="+encodeURIComponent(id),{cache:"no-store"});if(!r.ok)throw Error();const data=await r.json();editor.commands.setContent(data.content);$("historyPanel").classList.remove("open");saveText.textContent="Previous version restored · syncing"}catch{alert("Could not restore this version.")}}
+$("historyBtn").addEventListener("click",()=>{const panel=$("historyPanel");panel.classList.toggle("open");if(panel.classList.contains("open"))refreshHistory()});
+$("saveVersion").addEventListener("click",saveSnapshot);
+$("copyBtn").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(editor.getText());$("copyBtn").textContent="Copied";setTimeout(()=>$("copyBtn").textContent="Copy",1000)}catch{}});
+async function initialise(){state("","Loading");try{const m=await manifest();for(const u of m.updates||[])await applyRemote(u.id);createEditor();if((m.updates||[]).length===0&&m.legacyText){editor.commands.setContent({type:"doc",content:[{type:"paragraph",content:[{type:"text",text:m.legacyText}]}]})}ready=true;state("online","Live");saveText.textContent="Connected · shared editing ready";wordCount();schedulePreviews();if(uploadQueue.length)flushUpdates();if(!pollTimer)pollTimer=setInterval(sync,800)}catch(e){console.error(e);state("offline","Offline");saveText.textContent="Could not connect · retrying";setTimeout(initialise,retry);retry=Math.min(retry*2,8000)}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});initialise();
+</script></body></html>
