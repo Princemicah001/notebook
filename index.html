@@ -37,6 +37,7 @@ button{border:0;border-radius:8px;background:#f3f3f5;color:#343438;padding:8px 1
 import * as Y from "https://esm.sh/yjs@13.6.27";
 import {Editor} from "https://esm.sh/@tiptap/core@3.11.0";
 import StarterKit from "https://esm.sh/@tiptap/starter-kit@3.11.0";
+import Link from "https://esm.sh/@tiptap/extension-link@3.11.0";
 import Image from "https://esm.sh/@tiptap/extension-image@3.11.0";
 import Placeholder from "https://esm.sh/@tiptap/extension-placeholder@3.11.0";
 import Collaboration from "https://esm.sh/@tiptap/extension-collaboration@3.11.0";
@@ -56,7 +57,7 @@ doc.on("update",(update,origin)=>{if(origin!==REMOTE)queueUpdate(update);wordCou
 function createEditor(){
  editor=new Editor({element:$("editor"),extensions:[
   StarterKit.configure({undoRedo:false,link:false}),
-  (await import("https://esm.sh/@tiptap/extension-link@3.11.0")).default.configure({openOnClick:true,autolink:true,linkOnPaste:true,HTMLAttributes:{target:"_blank",rel:"noopener noreferrer nofollow"}}),
+  Link.configure({openOnClick:true,autolink:true,linkOnPaste:true,HTMLAttributes:{target:"_blank",rel:"noopener noreferrer nofollow"}}),
   Image.configure({allowBase64:false,HTMLAttributes:{loading:"lazy"}}),
   Placeholder.configure({placeholder:"Write anything… Paste a link, add images, format text, or build a document."}),
   Collaboration.configure({document:doc,field:"content"})
