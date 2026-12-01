@@ -1,22 +1,17 @@
 # Notebook
 
-A small shared text notebook deployed on Vercel.
+A shared, mobile-friendly rich-text notebook on Vercel.
 
-## How sync works
+## Features
 
-- The browser uses Yjs, a CRDT, for collaborative text edits.
-- Each edit is saved as its own immutable update in private Vercel Blob storage.
-- Devices fetch new updates roughly every 850 ms and apply them locally.
-- Yjs updates merge deterministically even when they arrive in a different order or more than once.
-- No Node.js server, Firebase, Redis, or database is used.
-
-## Runtime
-
-- Static HTML/CSS/JavaScript frontend.
-- One Python 3.12 Vercel Function.
-- One private Vercel Blob store.
-- Yjs is loaded from the browser as an ES module.
+- Collaborative rich-text editing powered by Tiptap and Yjs CRDT.
+- Bold, italic, underline, headings, lists, quotes, code blocks and dividers.
+- Clickable links open in a new tab; link previews load title, description, domain and Open Graph image.
+- Insert images by URL.
+- Manual named-by-time version history with restore.
+- Immutable Yjs updates and private Vercel Blob storage.
+- Python 3.12 API; no Node.js server, Firebase, Redis or database.
 
 ## Notes
 
-Anyone with the Notebook link can view and edit the shared text. Updates are retained in Blob as an append-only event history. The interface is designed for a small shared scratchpad, not a large multi-document editor.
+Anyone with the notebook URL can read and edit. Link metadata fetches only public HTTP/HTTPS pages and blocks local/private network destinations. Images are embedded by URL, not uploaded to the notebook. History versions are created with the Save version button.
