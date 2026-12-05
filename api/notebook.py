@@ -15,10 +15,12 @@ from vercel.blob import sync as blob
 from vercel.blob.errors import BlobNotFoundError
 
 PREFIX = "updates/"
+STATE_PATH = "state.bin"
 SNAPSHOT_PREFIX = "snapshots/"
 LEGACY_PATH = "notebook.txt"
 MAX_UPDATE_BYTES = 256_000
 MAX_SNAPSHOT_BYTES = 1_000_000
+MAX_STATE_BYTES = 4_000_000
 ID_PATTERN = re.compile(r"^[a-f0-9]{32}$")
 
 
@@ -158,6 +160,15 @@ class handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         query = parse_qs(urlsplit(self.path).query)
+        if "state" in query:
+            try:
+                result = blob.get_blob(STATE_PATH, access="private")
+                return self.send_bytes(200, result.body)
+            except BlobNotFoundError:
+                return self.send_json(404, {"error": "No compacted notebook state yet"})
+            except Exception as exc:
+                print(f"Notebook state read failed: {exc}", file=sys.stderr)
+                return self.send_json(502, {"error": "Could not read saved notebook state"})
         if "meta" in query:
             try:
                 url = query["meta"][0]
@@ -210,6 +221,22 @@ class handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             return self.send_json(400, {"error": "Invalid request length"})
+        if "state" in query:
+            if length <= 0 or length > MAX_STATE_BYTES:
+                return self.send_json(413, {"error": "Notebook state is empty or too large"})
+            state_update = self.rfile.read(length)
+            if len(state_update) != length:
+                return self.send_json(400, {"error": "Incomplete notebook state"})
+            try:
+                blob.put_blob(
+                    STATE_PATH, state_update, access="private",
+                    add_random_suffix=False, allow_overwrite=True,
+                    content_type="application/octet-stream",
+                )
+                return self.send_json(200, {"ok": True})
+            except Exception as exc:
+                print(f"Notebook state save failed: {exc}", file=sys.stderr)
+                return self.send_json(502, {"error": "Could not save notebook state"})
         if "snapshot" in query:
             if length <= 0 or length > MAX_SNAPSHOT_BYTES:
                 return self.send_json(413, {"error": "Snapshot is empty or too large"})
