@@ -136,20 +136,31 @@ function updatePeerStatus(){
  if(peers){state("online","Live · "+peers+" device"+(peers===1?"":"s"));saveText.textContent="Direct peer sync connected"}
  else{state("saving","Ready · waiting for devices");saveText.textContent="Editor ready · cloud backup active"}
 }
+async function bootstrapCloudState(){
+ try{
+  await loadCloudState();
+  cloudReady=true;ready=true;queueCloudSave();wordCount();schedulePreviews();window.__notebookClearBootDraft?.();
+  updatePeerStatus();
+ }catch(e){
+  console.error("Cloud bootstrap failed:",e);
+  state("offline","Local editing · reconnecting cloud");
+  saveText.textContent="Typing is available. Cloud restore is retrying; peer edits continue to merge.";
+  setTimeout(bootstrapCloudState,3000);
+ }
+}
 async function startRealtime(){
  try{
   const {WebrtcProvider}=await import("https://esm.sh/y-webrtc@10.3.0?bundle&deps=yjs@13.6.27");
-  provider=new WebrtcProvider(ROOM,doc,{signaling:["wss://signaling.yjs.dev"],maxConns:24});
+  provider=new WebrtcProvider(ROOM,doc,{signaling:["wss://signaling.yjs.dev","wss://y-webrtc-signaling-eu.herokuapp.com","wss://y-webrtc-signaling-us.herokuapp.com"],maxConns:24});
   provider.awareness.setLocalStateField("user",{name:"Notebook editor"});
   provider.on("peers",updatePeerStatus);
   provider.awareness.on("change",updatePeerStatus);
   updatePeerStatus();
-  try{await loadCloudState();cloudReady=true;ready=true;queueCloudSave();wordCount();schedulePreviews();window.__notebookClearBootDraft?.()}
-  catch(e){console.error("Cloud bootstrap failed:",e);cloudReady=true;state("offline","Peer sync available · cloud reconnecting");saveText.textContent="You can keep editing; peer sync and cloud backup will retry";queueCloudSave()}
+  bootstrapCloudState();
  }catch(e){
   console.error("Realtime provider failed:",e);
   state("offline","Local editing · realtime unavailable");
-  saveText.textContent="You can keep typing. Realtime service could not connect.";
+  saveText.textContent="Typing is available. The peer connection service could not load.";
  }
 }
 doc.on("update",()=>{queueLocalCache();queueCloudSave();wordCount()});
