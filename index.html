@@ -9,7 +9,7 @@
 main{width:min(100%,980px);margin:auto}.top{display:flex;align-items:center;justify-content:space-between;padding:8px 3px 18px}.brand{font-size:18px;font-weight:680;letter-spacing:-.5px}.status{font-size:12px;color:#777;display:flex;align-items:center;gap:7px}.dot{width:7px;height:7px;border-radius:50%;background:#aaa}.online .dot{background:#21a366}.saving .dot{background:#d69b24}.offline .dot{background:#d34b4b}
 .sheet{background:#fff;border:1px solid #e8e8ed;border-radius:16px;box-shadow:0 8px 30px #00000008;overflow:hidden}.doc-head{padding:17px 20px;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between;gap:12px}.doc-title{font-size:13px;font-weight:650;color:#5d5d63}.actions,.toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 button{border:0;border-radius:8px;background:#f3f3f5;color:#343438;padding:8px 11px;font:inherit;font-size:12px;font-weight:560;cursor:pointer}button:hover{background:#e9e9ed}button:disabled{opacity:.4;cursor:default}.toolbar{padding:10px 14px;border-bottom:1px solid #eee;gap:5px}.toolbar button{min-width:34px;padding:8px 9px}.toolbar button.active{background:#e5edff;color:#174ea6}.sep{height:22px;width:1px;background:#e5e5e8;margin:0 4px}
-.editor{padding:25px clamp(17px,4vw,42px);min-height:58vh;outline:none;font-size:16px;line-height:1.75;overflow-wrap:anywhere}.editor:focus{outline:none}.editor p{margin:0 0 1em}.editor h1{font-size:2em;line-height:1.2;letter-spacing:-.04em;margin:.7em 0 .45em}.editor h2{font-size:1.5em;line-height:1.3;letter-spacing:-.03em;margin:.8em 0 .45em}.editor h3{font-size:1.2em;margin:.8em 0 .4em}.editor ul,.editor ol{padding-left:1.5em}.editor blockquote{border-left:3px solid #d7dce4;margin:1.2em 0;padding:.2em 0 .2em 1em;color:#666}.editor pre{background:#202124;color:#f4f4f4;border-radius:9px;padding:15px;overflow:auto;font-size:13px}.editor code{background:#f1f1f3;border-radius:4px;padding:2px 4px;font-size:.9em}.editor pre code{background:transparent;padding:0}.editor hr{border:0;border-top:1px solid #ddd;margin:2em 0}.editor a{color:#1769c2;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.editor img{max-width:100%;height:auto;border-radius:10px;display:block;margin:16px 0}.editor table{border-collapse:collapse;width:100%;table-layout:fixed;margin:18px 0;overflow:hidden}.editor th,.editor td{border:1px solid #dfe1e5;padding:9px 10px;vertical-align:top;min-width:70px}.editor th{background:#f5f6f8;font-weight:650}.editor mark{background:#fff0a8;border-radius:2px;padding:0 2px}.editor p.is-editor-empty:first-child:before{content:attr(data-placeholder);float:left;color:#aaa;pointer-events:none;height:0}
+.editor{padding:25px clamp(17px,4vw,42px);min-height:58vh;outline:none;font-size:16px;line-height:1.75;overflow-wrap:anywhere}.editor:focus{outline:none}.editor:empty:before{content:attr(data-placeholder);float:left;color:#aaa;pointer-events:none;height:0}.editor p{margin:0 0 1em}.editor h1{font-size:2em;line-height:1.2;letter-spacing:-.04em;margin:.7em 0 .45em}.editor h2{font-size:1.5em;line-height:1.3;letter-spacing:-.03em;margin:.8em 0 .45em}.editor h3{font-size:1.2em;margin:.8em 0 .4em}.editor ul,.editor ol{padding-left:1.5em}.editor blockquote{border-left:3px solid #d7dce4;margin:1.2em 0;padding:.2em 0 .2em 1em;color:#666}.editor pre{background:#202124;color:#f4f4f4;border-radius:9px;padding:15px;overflow:auto;font-size:13px}.editor code{background:#f1f1f3;border-radius:4px;padding:2px 4px;font-size:.9em}.editor pre code{background:transparent;padding:0}.editor hr{border:0;border-top:1px solid #ddd;margin:2em 0}.editor a{color:#1769c2;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.editor img{max-width:100%;height:auto;border-radius:10px;display:block;margin:16px 0}.editor table{border-collapse:collapse;width:100%;table-layout:fixed;margin:18px 0;overflow:hidden}.editor th,.editor td{border:1px solid #dfe1e5;padding:9px 10px;vertical-align:top;min-width:70px}.editor th{background:#f5f6f8;font-weight:650}.editor mark{background:#fff0a8;border-radius:2px;padding:0 2px}.editor p.is-editor-empty:first-child:before{content:attr(data-placeholder);float:left;color:#aaa;pointer-events:none;height:0}
 .preview-area{border-top:1px solid #eee;padding:15px 20px 20px;display:none}.preview-area.visible{display:block}.preview-heading{font-size:12px;color:#777;font-weight:650;margin-bottom:10px}.previews{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.preview{display:flex;gap:12px;text-decoration:none;color:inherit;border:1px solid #ececf0;border-radius:10px;overflow:hidden;min-width:0;background:#fff}.preview img{width:92px;min-height:92px;object-fit:cover;background:#f1f1f3}.preview-copy{padding:10px 10px 10px 0;min-width:0}.preview-domain{font-size:10px;color:#888}.preview-title{font-size:12px;font-weight:650;line-height:1.35;margin:4px 0}.preview-desc{font-size:11px;color:#777;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .bottom{display:flex;justify-content:space-between;gap:12px;padding:12px 3px;color:#888;font-size:11px}
 .history{display:none;margin-top:12px;background:#fff;border:1px solid #e8e8ed;border-radius:13px;padding:16px}.history.open{display:block}.history-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.history-title{font-size:13px;font-weight:650}.history-list{display:grid;gap:8px}.history-item{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #f0f0f2;padding:10px 0}.history-date{font-size:12px;color:#555}.history-empty{font-size:12px;color:#888;padding:8px 0}
@@ -27,12 +27,38 @@ button{border:0;border-radius:8px;background:#f3f3f5;color:#343438;padding:8px 1
   <button data-cmd="alignLeft" title="Align left">Left</button><button data-cmd="alignCenter" title="Center">Center</button><button data-cmd="alignRight" title="Align right">Right</button><button data-cmd="table" title="Insert table">Table</button><button data-cmd="link" title="Insert link">Link</button><button data-cmd="image" title="Insert image">Image</button><button data-cmd="hr" title="Divider">—</button><span class="sep"></span>
   <button data-cmd="undo" title="Undo">↶</button><button data-cmd="redo" title="Redo">↷</button>
  </div>
- <div id="editor" class="editor"></div>
+ <div id="editor" class="editor" contenteditable="true" spellcheck="true" role="textbox" aria-label="Shared notebook editor" aria-multiline="true" data-placeholder="Write anything… Paste a link, add images, format text, or build a document."></div>
  <div class="preview-area" id="previewArea"><div class="preview-heading">LINK PREVIEWS</div><div class="previews" id="previews"></div></div>
 </section>
 <section class="history" id="historyPanel"><div class="history-head"><div class="history-title">Document history</div><button id="saveVersion">Save version</button></div><div class="history-list" id="historyList"><div class="history-empty">Loading history…</div></div></section>
 <footer class="bottom"><span id="saveText">Opening shared notebook</span><span id="count">0 words</span></footer>
 </main>
+<script>
+(() => {
+  const el = document.getElementById("editor");
+  const statusText = document.getElementById("statusText");
+  const saveText = document.getElementById("saveText");
+  const draftKey = "notebook:boot-draft:v1";
+  if (!el) return;
+  el.contentEditable = "true";
+  if (statusText) statusText.textContent = "Opening editor";
+  if (saveText) saveText.textContent = "You can type immediately · connecting in the background";
+  let draftTimer;
+  el.addEventListener("input", () => {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => {
+      try { localStorage.setItem(draftKey, el.innerText || ""); } catch (_) {}
+    }, 150);
+  });
+  window.__notebookGetBootDraft = () => {
+    try { return (el.innerText || localStorage.getItem(draftKey) || "").trim(); }
+    catch (_) { return (el.innerText || "").trim(); }
+  };
+  window.__notebookClearBootDraft = () => {
+    try { localStorage.removeItem(draftKey); } catch (_) {}
+  };
+})();
+</script>
 <script type="module">
 import * as Y from "https://esm.sh/yjs@13.6.27";
 import {Editor} from "https://esm.sh/@tiptap/core@3.11.0";
@@ -45,20 +71,90 @@ import Highlight from "https://esm.sh/@tiptap/extension-highlight@3.11.0";
 import TextAlign from "https://esm.sh/@tiptap/extension-text-align@3.11.0";
 import {Table,TableRow,TableHeader,TableCell} from "https://esm.sh/@tiptap/extension-table@3.11.0";
 
-const API="/api/notebook",REMOTE=Symbol("remote"),doc=new Y.Doc(),knownUpdates=new Set();
+const API="/api/notebook",REMOTE=Symbol("remote"),ROOM="notebook-shared-room-v2",DOC_CACHE_KEY="notebook:yjs-cache:v2";
+const doc=new Y.Doc();
 const legacyText=doc.getText("shared-notebook");
-let editor=null,ready=false,polling=false,uploading=false,uploadQueue=[],uploadTimer=null,pollTimer=null,retry=900,previewTimer=null,lastSnapshotContent="",snapshotBusy=false;
+let editor=null,provider=null,ready=false,cloudReady=false,cloudSaving=false,cloudDirty=false,cloudSaveTimer=null,localCacheTimer=null,previewTimer=null,lastSnapshotContent="",snapshotBusy=false;
 const $=id=>document.getElementById(id),status=$("status"),statusText=$("statusText"),saveText=$("saveText");
+let bootDraftText=window.__notebookGetBootDraft?.()||"";
 function state(kind,label){status.className="status "+kind;statusText.textContent=label}
-function wordCount(){const text=editor?.getText()||"";$("count").textContent=(text.trim()?text.trim().split(/\s+/).length:0).toLocaleString()+" words"}
-function queueUpdate(update){uploadQueue.push(update);if(!ready){state("saving","Connecting");saveText.textContent="Editor ready · changes queued until sync";return}clearTimeout(uploadTimer);uploadTimer=setTimeout(flushUpdates,120);state("saving","Syncing");saveText.textContent="Saving changes…"}
-async function flushUpdates(){if(uploading||!uploadQueue.length||!ready)return;clearTimeout(uploadTimer);uploadTimer=null;uploading=true;const batch=uploadQueue.splice(0);try{const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:Y.mergeUpdates(batch)});if(!response.ok)throw Error("Save failed");const data=await response.json();if(data.id)knownUpdates.add(data.id);state("online","Live");saveText.textContent="All changes synced";retry=900}catch{uploadQueue=batch.concat(uploadQueue);state("offline","Retrying");saveText.textContent="Offline · changes queued";retry=Math.min(retry*2,8000)}finally{uploading=false;if(uploadQueue.length)uploadTimer=setTimeout(flushUpdates,retry)}}
-async function manifest(){const r=await fetch(API+"?manifest=1&_="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("Manifest failed");return r.json()}
-async function applyRemote(id){if(knownUpdates.has(id))return;const r=await fetch(API+"?id="+encodeURIComponent(id),{cache:"no-store"});if(!r.ok)throw Error("Update fetch failed");Y.applyUpdate(doc,new Uint8Array(await r.arrayBuffer()),REMOTE);knownUpdates.add(id)}
-async function sync(){if(!ready||polling||document.hidden)return;polling=true;try{const m=await manifest(),newOnes=(m.updates||[]).filter(x=>!knownUpdates.has(x.id));if(newOnes.length){await Promise.all(newOnes.map(x=>applyRemote(x.id)));state("online","Live");saveText.textContent="Changes received"}else if(!uploading&&!uploadQueue.length){state("online","Live");saveText.textContent="All changes synced"}retry=900}catch{state("offline","Reconnecting");saveText.textContent="Reconnecting…"}finally{polling=false}}
-let localDirty=false;doc.on("update",(update,origin)=>{if(origin!==REMOTE){localDirty=true;queueUpdate(update)}wordCount()});
+function wordCount(){const text=editor?.getText()||$("editor")?.innerText||"";$("count").textContent=(text.trim()?text.trim().split(/\\s+/).length:0).toLocaleString()+" words"}
+function bytesToBase64(bytes){let out="";for(let i=0;i<bytes.length;i+=0x8000)out+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(out)}
+function base64ToBytes(value){const raw=atob(value);const out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out}
+try{const cached=localStorage.getItem(DOC_CACHE_KEY);if(cached)Y.applyUpdate(doc,base64ToBytes(cached),"local-cache")}catch(e){console.warn("Local notebook cache could not be restored",e)}
+function persistLocalState(){try{localStorage.setItem(DOC_CACHE_KEY,bytesToBase64(Y.encodeStateAsUpdate(doc)))}catch(e){console.warn("Local cache is full; cloud backup remains available",e)}}
+function queueLocalCache(){clearTimeout(localCacheTimer);localCacheTimer=setTimeout(persistLocalState,180)}
+function isBackupLeader(){
+ if(!provider)return false;
+ const ids=[...provider.awareness.getStates().keys()];
+ if(!ids.includes(doc.clientID))ids.push(doc.clientID);
+ return doc.clientID===Math.min(...ids);
+}
+function queueCloudSave(){
+ cloudDirty=true;
+ if(!cloudReady)return;
+ clearTimeout(cloudSaveTimer);
+ cloudSaveTimer=setTimeout(saveCloudState,1200);
+}
+async function saveCloudState(){
+ if(!cloudDirty||cloudSaving||!cloudReady)return;
+ if(provider&&!isBackupLeader())return;
+ cloudSaving=true;cloudDirty=false;
+ try{
+  const r=await fetch(API+"?state=1",{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:Y.encodeStateAsUpdate(doc),cache:"no-store"});
+  if(!r.ok)throw Error("Cloud state save failed");
+  ready=true;state(provider&&provider.awareness.getStates().size>1?"online":"saving",provider&&provider.awareness.getStates().size>1?"Live":"Saved · ready for other devices");
+  saveText.textContent="Changes backed up";
+ }catch(e){console.warn("Cloud backup paused:",e);cloudDirty=true;state("offline","Local editing · retrying backup");saveText.textContent="Your edits are saved on this device and will retry cloud backup";setTimeout(()=>{if(cloudDirty)saveCloudState()},3000)}
+ finally{cloudSaving=false;if(cloudDirty&&cloudReady)setTimeout(saveCloudState,1500)}
+}
+async function manifest(){const r=await fetch(API+"?manifest=1&_="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("Legacy manifest failed");return r.json()}
+async function loadLegacyHistory(){
+ const m=await manifest(),updates=m.updates||[];
+ for(let offset=0;offset<updates.length;offset+=16){
+  const batch=updates.slice(offset,offset+16);
+  await Promise.all(batch.map(async item=>{
+   const r=await fetch(API+"?id="+encodeURIComponent(item.id),{cache:"no-store"});
+   if(!r.ok)throw Error("Legacy update fetch failed");
+   Y.applyUpdate(doc,new Uint8Array(await r.arrayBuffer()),REMOTE);
+  }));
+ }
+ if(!updates.length&&m.legacyText&&!legacyText.length){
+  if(editor)editor.commands.setContent({type:"doc",content:[{type:"paragraph",content:[{type:"text",text:m.legacyText}]}]});
+  else Y.applyUpdate(doc,Y.encodeStateAsUpdate(new Y.Doc()),REMOTE);
+ }
+}
+async function loadCloudState(){
+ const r=await fetch(API+"?state=1",{cache:"no-store"});
+ if(r.ok){Y.applyUpdate(doc,new Uint8Array(await r.arrayBuffer()),REMOTE);return}
+ if(r.status===404){await loadLegacyHistory();return}
+ throw Error("Could not load saved notebook state");
+}
+function updatePeerStatus(){
+ if(!provider)return;
+ const peers=Math.max(0,provider.awareness.getStates().size-1);
+ if(peers){state("online","Live · "+peers+" device"+(peers===1?"":"s"));saveText.textContent="Direct peer sync connected"}
+ else{state("saving","Ready · waiting for devices");saveText.textContent="Editor ready · cloud backup active"}
+}
+async function startRealtime(){
+ try{
+  const {WebrtcProvider}=await import("https://esm.sh/y-webrtc@10.3.0?bundle&deps=yjs@13.6.27");
+  provider=new WebrtcProvider(ROOM,doc,{signaling:["wss://signaling.yjs.dev"],maxConns:24});
+  provider.awareness.setLocalStateField("user",{name:"Notebook editor"});
+  provider.on("peers",updatePeerStatus);
+  provider.awareness.on("change",updatePeerStatus);
+  updatePeerStatus();
+  try{await loadCloudState();cloudReady=true;ready=true;queueCloudSave();wordCount();schedulePreviews();window.__notebookClearBootDraft?.()}
+  catch(e){console.error("Cloud bootstrap failed:",e);cloudReady=true;state("offline","Peer sync available · cloud reconnecting");saveText.textContent="You can keep editing; peer sync and cloud backup will retry";queueCloudSave()}
+ }catch(e){
+  console.error("Realtime provider failed:",e);
+  state("offline","Local editing · realtime unavailable");
+  saveText.textContent="You can keep typing. Realtime service could not connect.";
+ }
+}
+doc.on("update",()=>{queueLocalCache();queueCloudSave();wordCount()});
 function createEditor(){
- editor=new Editor({element:$("editor"),extensions:[
+ editor=new Editor({element:$("editor"),editable:true,extensions:[
   StarterKit.configure({undoRedo:false,link:false}),
   Link.configure({openOnClick:true,autolink:true,linkOnPaste:true,HTMLAttributes:{target:"_blank",rel:"noopener noreferrer nofollow"}}),
   Image.configure({allowBase64:false,HTMLAttributes:{loading:"lazy"}}),
@@ -69,6 +165,10 @@ function createEditor(){
   Placeholder.configure({placeholder:"Write anything… Paste a link, add images, format text, or build a document."}),
   Collaboration.configure({document:doc,field:"content"})
  ],onUpdate:()=>{wordCount();schedulePreviews()},onSelectionUpdate:()=>refreshToolbar()});
+ if(bootDraftText&&doc.getXmlFragment("content").length===0){
+  editor.commands.setContent({type:"doc",content:[{type:"paragraph",content:[{type:"text",text:bootDraftText}]}]});
+ }
+ wordCount();
 }
 function refreshToolbar(){if(!editor)return;const map={bold:"bold",italic:"italic",underline:"underline",strike:"strike",h1:"heading",h2:"heading",bullet:"bulletList",ordered:"orderedList",quote:"blockquote",code:"codeBlock"};document.querySelectorAll("[data-cmd]").forEach(b=>{const cmd=b.dataset.cmd;let active=false;if(cmd==="h1")active=editor.isActive("heading",{level:1});else if(cmd==="h2")active=editor.isActive("heading",{level:2});else if(map[cmd])active=editor.isActive(map[cmd]);b.classList.toggle("active",active)})}
 $("toolbar").addEventListener("mousedown",e=>{if(e.target.closest("button"))e.preventDefault()});
@@ -96,7 +196,29 @@ async function restoreSnapshot(id){if(!confirm("Restore this version? The curren
 $("historyBtn").addEventListener("click",()=>{const panel=$("historyPanel");panel.classList.toggle("open");if(panel.classList.contains("open"))refreshHistory()});
 $("saveVersion").addEventListener("click",saveSnapshot);
 $("copyBtn").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(editor.getText());$("copyBtn").textContent="Copied";setTimeout(()=>$("copyBtn").textContent="Copy",1000)}catch{}});
-let connecting=false;async function connectRemote(){if(ready||connecting)return;connecting=true;state("saving","Connecting");try{const m=await manifest();for(const u of m.updates||[])await applyRemote(u.id);if((m.updates||[]).length===0&&m.legacyText&&!localDirty){editor.commands.setContent({type:"doc",content:[{type:"paragraph",content:[{type:"text",text:m.legacyText}]}]})}ready=true;state("online","Live");saveText.textContent="Connected · shared editing ready";wordCount();schedulePreviews();if(uploadQueue.length)flushUpdates();if(!pollTimer)pollTimer=setInterval(sync,800);retry=900}catch(e){console.error("Notebook connection failed:",e);state("offline","Offline · editing enabled");saveText.textContent="Changes are kept here and will sync when connection returns";setTimeout(connectRemote,retry);retry=Math.min(retry*2,8000)}finally{connecting=false}}
-function initialise(){try{createEditor();wordCount();schedulePreviews();state("saving","Connecting");saveText.textContent="Editor ready · connecting to shared notebook";connectRemote()}catch(e){console.error("Notebook editor failed to start:",e);state("offline","Editor unavailable");saveText.textContent="The editor could not load. Refresh the page to retry."}}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});initialise();
+function initialise(){
+ try{
+  createEditor();
+  wordCount();
+  schedulePreviews();
+  state("saving","Ready · connecting devices");
+  saveText.textContent="Editor is ready · establishing direct sync in the background";
+  startRealtime();
+ }catch(e){
+  console.error("Notebook editor failed to start:",e);
+  state("offline","Local editing available");
+  saveText.textContent="Rich-text tools failed to load. You can still type and your draft is kept locally.";
+ }
+}
+window.addEventListener("online",()=>{if(provider)updatePeerStatus();if(cloudDirty)queueCloudSave()});
+window.addEventListener("pagehide",()=>{
+ try{
+  persistLocalState();
+  if(provider&&isBackupLeader()&&cloudReady){
+   const payload=new Blob([Y.encodeStateAsUpdate(doc)],{type:"application/octet-stream"});
+   navigator.sendBeacon(API+"?state=1",payload);
+  }
+ }catch(_){}
+});
+initialise();
 </script></body></html>
