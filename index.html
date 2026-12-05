@@ -71,10 +71,10 @@ import Highlight from "https://esm.sh/@tiptap/extension-highlight@3.11.0";
 import TextAlign from "https://esm.sh/@tiptap/extension-text-align@3.11.0";
 import {Table,TableRow,TableHeader,TableCell} from "https://esm.sh/@tiptap/extension-table@3.11.0";
 
-const API="/api/notebook",REMOTE=Symbol("remote"),ROOM="notebook-shared-room-v2",DOC_CACHE_KEY="notebook:yjs-cache:v2";
+const API="/api/notebook",STATE_API="/api/state",REMOTE=Symbol("remote"),DOC_CACHE_KEY="notebook:yjs-cache:v3";
 const doc=new Y.Doc();
 const legacyText=doc.getText("shared-notebook");
-let editor=null,provider=null,ready=false,cloudReady=false,cloudSaving=false,cloudDirty=false,cloudSaveTimer=null,localCacheTimer=null,previewTimer=null,lastSnapshotContent="",snapshotBusy=false;
+let editor=null,ready=false,cloudReady=false,cloudSaving=false,cloudDirty=false,cloudSaveTimer=null,localCacheTimer=null,cloudPollTimer=null,cloudPolling=false,previewTimer=null,lastSnapshotContent="",snapshotBusy=false,documentEtag=null;
 const $=id=>document.getElementById(id),status=$("status"),statusText=$("statusText"),saveText=$("saveText");
 let bootDraftText=window.__notebookGetBootDraft?.()||"";
 function state(kind,label){status.className="status "+kind;statusText.textContent=label}
@@ -82,117 +82,129 @@ function wordCount(){const text=editor?.getText()||$("editor")?.innerText||"";$(
 function bytesToBase64(bytes){let out="";for(let i=0;i<bytes.length;i+=0x8000)out+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(out)}
 function base64ToBytes(value){const raw=atob(value);const out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out}
 try{const cached=localStorage.getItem(DOC_CACHE_KEY);if(cached)Y.applyUpdate(doc,base64ToBytes(cached),"local-cache")}catch(e){console.warn("Local notebook cache could not be restored",e)}
-function persistLocalState(){try{localStorage.setItem(DOC_CACHE_KEY,bytesToBase64(Y.encodeStateAsUpdate(doc)))}catch(e){console.warn("Local cache is full; cloud backup remains available",e)}}
-function queueLocalCache(){clearTimeout(localCacheTimer);localCacheTimer=setTimeout(persistLocalState,180)}
-function isBackupLeader(){
- if(!provider)return false;
- const ids=[...provider.awareness.getStates().keys()];
- if(!ids.includes(doc.clientID))ids.push(doc.clientID);
- return doc.clientID===Math.min(...ids);
-}
-function queueCloudSave(){
+function persistLocalState(){try{localStorage.setItem(DOC_CACHE_KEY,bytesToBase64(Y.encodeStateAsUpdate(doc)))}catch(e){console.warn("Local cache is full; cloud copy remains available",e)}}
+function queueLocalCache(){clearTimeout(localCacheTimer);localCacheTimer=setTimeout(persistLocalState,120)}
+function queueCloudSave(delay=250){
  cloudDirty=true;
  if(!cloudReady)return;
  clearTimeout(cloudSaveTimer);
- cloudSaveTimer=setTimeout(saveCloudState,300);
+ cloudSaveTimer=setTimeout(saveCloudState,delay);
+}
+async function loadLegacyHistory(){
+ const r=await fetch(API+"?manifest=1&_="+Date.now(),{cache:"no-store"});
+ if(!r.ok)throw Error("Could not read previous notebook");
+ const m=await r.json(),updates=m.updates||[];
+ for(let offset=0;offset<updates.length;offset+=20){
+  await Promise.all(updates.slice(offset,offset+20).map(async item=>{
+   const u=await fetch(API+"?id="+encodeURIComponent(item.id),{cache:"no-store"});
+   if(!u.ok)throw Error("Could not load previous notebook update");
+   Y.applyUpdate(doc,new Uint8Array(await u.arrayBuffer()),REMOTE);
+  }));
+ }
+ if(!updates.length&&m.legacyText&&!legacyText.length&&editor){
+  editor.commands.setContent({type:"doc",content:[{type:"paragraph",content:[{type:"text",text:m.legacyText}]}]});
+ }
+}
+async function pullSharedState(force=false){
+ const headers={};
+ if(documentEtag&&!force)headers["If-None-Match"]=documentEtag;
+ const r=await fetch(STATE_API,{headers,cache:"no-store"});
+ if(r.status===304)return false;
+ if(r.status===404){documentEtag=null;return false}
+ if(!r.ok)throw Error("Shared file could not be read ("+r.status+")");
+ const nextEtag=r.headers.get("ETag");
+ const update=new Uint8Array(await r.arrayBuffer());
+ if(update.length)Y.applyUpdate(doc,update,REMOTE);
+ if(nextEtag)documentEtag=nextEtag;
+ return true;
 }
 async function saveCloudState(){
  if(!cloudDirty||cloudSaving||!cloudReady)return;
- if(provider&&!isBackupLeader())return;
- cloudSaving=true;cloudDirty=false;
+ cloudSaving=true;
+ let lastError=null;
  try{
-  const r=await fetch(API+"?state=1",{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:Y.encodeStateAsUpdate(doc),cache:"no-store"});
-  if(!r.ok)throw Error("Cloud state save failed");
-  ready=true;state(provider&&provider.awareness.getStates().size>1?"online":"saving",provider&&provider.awareness.getStates().size>1?"Live":"Saved · ready for other devices");
-  saveText.textContent="Changes backed up";
- }catch(e){console.warn("Cloud backup paused:",e);cloudDirty=true;state("offline","Local editing · retrying backup");saveText.textContent="Your edits are saved on this device and will retry cloud backup";setTimeout(()=>{if(cloudDirty)saveCloudState()},3000)}
- finally{cloudSaving=false;if(cloudDirty&&cloudReady)setTimeout(saveCloudState,1500)}
-}
-async function manifest(){const r=await fetch(API+"?manifest=1&_="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("Legacy manifest failed");return r.json()}
-async function loadLegacyHistory(){
- const m=await manifest(),updates=m.updates||[];
- for(let offset=0;offset<updates.length;offset+=16){
-  const batch=updates.slice(offset,offset+16);
-  await Promise.all(batch.map(async item=>{
-   const r=await fetch(API+"?id="+encodeURIComponent(item.id),{cache:"no-store"});
-   if(!r.ok)throw Error("Legacy update fetch failed");
-   Y.applyUpdate(doc,new Uint8Array(await r.arrayBuffer()),REMOTE);
-  }));
+  for(let attempt=0;attempt<7;attempt++){
+   const body=Y.encodeStateAsUpdate(doc),headers={"Content-Type":"application/octet-stream"};
+   if(documentEtag)headers["If-Match"]=documentEtag;
+   const r=await fetch(STATE_API,{method:"POST",headers,body,cache:"no-store"});
+   if(r.status===409||r.status===412){
+    await pullSharedState(true);
+    cloudDirty=true;
+    await new Promise(resolve=>setTimeout(resolve,Math.min(80*(attempt+1),350)));
+    continue;
+   }
+   if(!r.ok)throw Error("Shared file save failed ("+r.status+")");
+   documentEtag=r.headers.get("ETag")||documentEtag;
+   cloudDirty=false;
+   ready=true;
+   state("online","Saved");
+   saveText.textContent="Saved to the shared notebook";
+   persistLocalState();
+   return;
+  }
+  throw lastError||Error("The shared document changed repeatedly; retrying");
+ }catch(e){
+  console.warn("Shared notebook save will retry:",e);
+  cloudDirty=true;
+  state("offline","Retrying save");
+  saveText.textContent="Edits are safe on this device · retrying shared save";
+ }finally{
+  cloudSaving=false;
+  if(cloudDirty&&cloudReady){
+   clearTimeout(cloudSaveTimer);
+   cloudSaveTimer=setTimeout(saveCloudState,700);
+  }
  }
- if(!updates.length&&m.legacyText&&!legacyText.length){
-  if(editor)editor.commands.setContent({type:"doc",content:[{type:"paragraph",content:[{type:"text",text:m.legacyText}]}]});
-  else Y.applyUpdate(doc,Y.encodeStateAsUpdate(new Y.Doc()),REMOTE);
- }
 }
-async function loadCloudState(){
- const r=await fetch(API+"?state=1",{cache:"no-store"});
- if(r.ok){Y.applyUpdate(doc,new Uint8Array(await r.arrayBuffer()),REMOTE);return}
- if(r.status===404){await loadLegacyHistory();return}
- throw Error("Could not load saved notebook state");
-}
-let cloudPollTimer=null,cloudPolling=false,lastCloudPoll=0;
 async function pollSharedNotebook(){
- if(cloudPolling||document.hidden)return;
+ if(cloudPolling||document.hidden||!cloudReady)return;
  cloudPolling=true;
  try{
-  const r=await fetch(API+"?state=1&_="+Date.now(),{cache:"no-store"});
-  if(r.status===404)return;
-  if(!r.ok)throw Error("Shared notebook is temporarily unavailable");
-  const update=new Uint8Array(await r.arrayBuffer());
-  Y.applyUpdate(doc,update,"cloud-mirror");
-  lastCloudPoll=Date.now();
-  if(cloudReady){
+  const changed=await pullSharedState(false);
+  if(changed){
    state("online","Synced");
-   if(!provider||isBackupLeader())saveText.textContent="Automatic shared sync is active";
+   saveText.textContent="Latest shared changes loaded";
+   if(cloudDirty)queueCloudSave(80);
+   wordCount();schedulePreviews();
   }
  }catch(e){
-  state("offline","Retrying sync");
-  saveText.textContent="Local editing remains available · shared sync is retrying";
-  console.warn("Shared notebook polling failed:",e);
+  console.warn("Shared notebook read will retry:",e);
+  state("offline","Reconnecting");
+  saveText.textContent="Offline · local edits are kept and will sync automatically";
  }finally{cloudPolling=false}
 }
-function startCloudPolling(){
+function startSharedSync(){
  if(cloudPollTimer)return;
- pollSharedNotebook();
- cloudPollTimer=setInterval(pollSharedNotebook,500);
+ cloudPollTimer=setInterval(pollSharedNotebook,650);
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollSharedNotebook()});
-}
-function updatePeerStatus(){
- const peers=provider?Math.max(0,provider.awareness.getStates().size-1):0;
- if(peers){state("online","Live");saveText.textContent="Shared notebook is mirroring automatically"}
- else if(cloudReady){state("online","Synced");saveText.textContent="Automatic shared sync is active"}
- else{state("saving","Syncing");saveText.textContent="Opening the shared notebook"}
- if(cloudDirty&&cloudReady&&(!provider||isBackupLeader()))queueCloudSave();
+ pollSharedNotebook();
 }
 async function bootstrapCloudState(){
  try{
-  await loadCloudState();
-  cloudReady=true;ready=true;queueCloudSave();wordCount();schedulePreviews();window.__notebookClearBootDraft?.();
-  updatePeerStatus();
+  const found=await pullSharedState(true);
+  if(!found)await loadLegacyHistory();
+  cloudReady=true;ready=true;
+  wordCount();schedulePreviews();
+  window.__notebookClearBootDraft?.();
+  state("online","Synced");
+  saveText.textContent="Shared file loaded · automatic sync is on";
+  queueCloudSave(0);
+  startSharedSync();
  }catch(e){
-  console.error("Cloud bootstrap failed:",e);
-  state("offline","Local editing · reconnecting cloud");
-  saveText.textContent="Typing is available. Cloud restore is retrying; peer edits continue to merge.";
-  setTimeout(bootstrapCloudState,3000);
+  console.error("Shared document startup failed:",e);
+  cloudReady=true;
+  state("offline","Local editing · retrying");
+  saveText.textContent="You can type now. The shared file will reconnect automatically.";
+  queueCloudSave(1000);
+  startSharedSync();
+  setTimeout(bootstrapCloudState,2500);
  }
 }
-async function startRealtime(){
- startCloudPolling();
- bootstrapCloudState();
- try{
-  const {WebrtcProvider}=await import("https://esm.sh/y-webrtc@10.3.0?bundle&deps=yjs@13.6.27");
-  provider=new WebrtcProvider(ROOM,doc,{signaling:["wss://signaling.yjs.dev","wss://y-webrtc-signaling-eu.herokuapp.com","wss://y-webrtc-signaling-us.herokuapp.com"],maxConns:24});
-  provider.awareness.setLocalStateField("user",{name:"Notebook editor"});
-  provider.on("peers",updatePeerStatus);
-  provider.awareness.on("change",updatePeerStatus);
-  updatePeerStatus();
- }catch(e){
-  console.error("Direct sync unavailable; automatic cloud mirroring remains active:",e);
-  state("saving","Syncing");
-  saveText.textContent="Automatic shared mirroring is active";
- }
-}
-doc.on("update",()=>{queueLocalCache();queueCloudSave();wordCount()});
+doc.on("update",(update,origin)=>{
+ queueLocalCache();
+ wordCount();
+ if(origin!==REMOTE)queueCloudSave();
+});
 function createEditor(){
  editor=new Editor({element:$("editor"),editable:true,extensions:[
   StarterKit.configure({undoRedo:false,link:false}),
@@ -243,20 +255,21 @@ function initialise(){
   schedulePreviews();
   state("saving","Syncing");
   saveText.textContent="Editor is ready · shared sync starts automatically";
-  startRealtime();
+  bootstrapCloudState();
  }catch(e){
   console.error("Notebook editor failed to start:",e);
   state("offline","Local editing available");
   saveText.textContent="Rich-text tools failed to load. You can still type and your draft is kept locally.";
  }
 }
-window.addEventListener("online",()=>{pollSharedNotebook();if(provider)updatePeerStatus();if(cloudDirty)queueCloudSave()});
+window.addEventListener("online",()=>{pullSharedState(true).then(()=>{if(cloudDirty)queueCloudSave(0)}).catch(()=>{});if(cloudDirty)queueCloudSave(500)});
 window.addEventListener("pagehide",()=>{
  try{
   persistLocalState();
-  if(provider&&isBackupLeader()&&cloudReady){
-   const payload=new Blob([Y.encodeStateAsUpdate(doc)],{type:"application/octet-stream"});
-   navigator.sendBeacon(API+"?state=1",payload);
+  if(cloudDirty&&cloudReady){
+   const headers={"Content-Type":"application/octet-stream"};
+   if(documentEtag)headers["If-Match"]=documentEtag;
+   fetch(STATE_API,{method:"POST",headers,body:Y.encodeStateAsUpdate(doc),keepalive:true}).catch(()=>{});
   }
  }catch(_){}
 });
