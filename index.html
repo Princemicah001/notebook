@@ -94,7 +94,7 @@ function queueCloudSave(){
  cloudDirty=true;
  if(!cloudReady)return;
  clearTimeout(cloudSaveTimer);
- cloudSaveTimer=setTimeout(saveCloudState,1200);
+ cloudSaveTimer=setTimeout(saveCloudState,300);
 }
 async function saveCloudState(){
  if(!cloudDirty||cloudSaving||!cloudReady)return;
@@ -130,11 +130,39 @@ async function loadCloudState(){
  if(r.status===404){await loadLegacyHistory();return}
  throw Error("Could not load saved notebook state");
 }
+let cloudPollTimer=null,cloudPolling=false,lastCloudPoll=0;
+async function pollSharedNotebook(){
+ if(cloudPolling||document.hidden)return;
+ cloudPolling=true;
+ try{
+  const r=await fetch(API+"?state=1&_="+Date.now(),{cache:"no-store"});
+  if(r.status===404)return;
+  if(!r.ok)throw Error("Shared notebook is temporarily unavailable");
+  const update=new Uint8Array(await r.arrayBuffer());
+  Y.applyUpdate(doc,update,"cloud-mirror");
+  lastCloudPoll=Date.now();
+  if(cloudReady){
+   state("online","Synced");
+   if(!provider||isBackupLeader())saveText.textContent="Automatic shared sync is active";
+  }
+ }catch(e){
+  state("offline","Retrying sync");
+  saveText.textContent="Local editing remains available · shared sync is retrying";
+  console.warn("Shared notebook polling failed:",e);
+ }finally{cloudPolling=false}
+}
+function startCloudPolling(){
+ if(cloudPollTimer)return;
+ pollSharedNotebook();
+ cloudPollTimer=setInterval(pollSharedNotebook,500);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollSharedNotebook()});
+}
 function updatePeerStatus(){
- if(!provider)return;
- const peers=Math.max(0,provider.awareness.getStates().size-1);
- if(peers){state("online","Live · "+peers+" device"+(peers===1?"":"s"));saveText.textContent="Direct peer sync connected"}
- else{state("saving","Ready · waiting for devices");saveText.textContent="Editor ready · cloud backup active"}
+ const peers=provider?Math.max(0,provider.awareness.getStates().size-1):0;
+ if(peers){state("online","Live");saveText.textContent="Shared notebook is mirroring automatically"}
+ else if(cloudReady){state("online","Synced");saveText.textContent="Automatic shared sync is active"}
+ else{state("saving","Syncing");saveText.textContent="Opening the shared notebook"}
+ if(cloudDirty&&cloudReady&&(!provider||isBackupLeader()))queueCloudSave();
 }
 async function bootstrapCloudState(){
  try{
@@ -149,6 +177,8 @@ async function bootstrapCloudState(){
  }
 }
 async function startRealtime(){
+ startCloudPolling();
+ bootstrapCloudState();
  try{
   const {WebrtcProvider}=await import("https://esm.sh/y-webrtc@10.3.0?bundle&deps=yjs@13.6.27");
   provider=new WebrtcProvider(ROOM,doc,{signaling:["wss://signaling.yjs.dev","wss://y-webrtc-signaling-eu.herokuapp.com","wss://y-webrtc-signaling-us.herokuapp.com"],maxConns:24});
@@ -156,11 +186,10 @@ async function startRealtime(){
   provider.on("peers",updatePeerStatus);
   provider.awareness.on("change",updatePeerStatus);
   updatePeerStatus();
-  bootstrapCloudState();
  }catch(e){
-  console.error("Realtime provider failed:",e);
-  state("offline","Local editing · realtime unavailable");
-  saveText.textContent="Typing is available. The peer connection service could not load.";
+  console.error("Direct sync unavailable; automatic cloud mirroring remains active:",e);
+  state("saving","Syncing");
+  saveText.textContent="Automatic shared mirroring is active";
  }
 }
 doc.on("update",()=>{queueLocalCache();queueCloudSave();wordCount()});
@@ -212,8 +241,8 @@ function initialise(){
   createEditor();
   wordCount();
   schedulePreviews();
-  state("saving","Ready · connecting devices");
-  saveText.textContent="Editor is ready · establishing direct sync in the background";
+  state("saving","Syncing");
+  saveText.textContent="Editor is ready · shared sync starts automatically";
   startRealtime();
  }catch(e){
   console.error("Notebook editor failed to start:",e);
@@ -221,7 +250,7 @@ function initialise(){
   saveText.textContent="Rich-text tools failed to load. You can still type and your draft is kept locally.";
  }
 }
-window.addEventListener("online",()=>{if(provider)updatePeerStatus();if(cloudDirty)queueCloudSave()});
+window.addEventListener("online",()=>{pollSharedNotebook();if(provider)updatePeerStatus();if(cloudDirty)queueCloudSave()});
 window.addEventListener("pagehide",()=>{
  try{
   persistLocalState();
