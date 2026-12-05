@@ -81,7 +81,7 @@ function state(kind,label){status.className="status "+kind;statusText.textConten
 function wordCount(){const text=editor?.getText()||$("editor")?.innerText||"";$("count").textContent=(text.trim()?text.trim().split(/\\s+/).length:0).toLocaleString()+" words"}
 function bytesToBase64(bytes){let out="";for(let i=0;i<bytes.length;i+=0x8000)out+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(out)}
 function base64ToBytes(value){const raw=atob(value);const out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out}
-try{const cached=localStorage.getItem(DOC_CACHE_KEY);if(cached)Y.applyUpdate(doc,base64ToBytes(cached),"local-cache")}catch(e){console.warn("Local notebook cache could not be restored",e)}
+try{const cached=localStorage.getItem(DOC_CACHE_KEY)||localStorage.getItem("notebook:yjs-cache:v2");if(cached)Y.applyUpdate(doc,base64ToBytes(cached),"local-cache")}catch(e){console.warn("Local notebook cache could not be restored",e)}
 function persistLocalState(){try{localStorage.setItem(DOC_CACHE_KEY,bytesToBase64(Y.encodeStateAsUpdate(doc)))}catch(e){console.warn("Local cache is full; cloud copy remains available",e)}}
 function queueLocalCache(){clearTimeout(localCacheTimer);localCacheTimer=setTimeout(persistLocalState,120)}
 function queueCloudSave(delay=250){
@@ -118,13 +118,19 @@ async function pullSharedState(force=false){
  if(nextEtag)documentEtag=nextEtag;
  return true;
 }
+function sameBytes(left,right){
+ if(left.length!==right.length)return false;
+ for(let i=0;i<left.length;i++)if(left[i]!==right[i])return false;
+ return true;
+}
 async function saveCloudState(){
  if(!cloudDirty||cloudSaving||!cloudReady)return;
  cloudSaving=true;
- let lastError=null;
  try{
   for(let attempt=0;attempt<7;attempt++){
-   const body=Y.encodeStateAsUpdate(doc),headers={"Content-Type":"application/octet-stream"};
+   const body=Y.encodeStateAsUpdate(doc);
+   const sentVector=Y.encodeStateVector(doc);
+   const headers={"Content-Type":"application/octet-stream"};
    if(documentEtag)headers["If-Match"]=documentEtag;
    const r=await fetch(STATE_API,{method:"POST",headers,body,cache:"no-store"});
    if(r.status===409||r.status===412){
@@ -135,14 +141,15 @@ async function saveCloudState(){
    }
    if(!r.ok)throw Error("Shared file save failed ("+r.status+")");
    documentEtag=r.headers.get("ETag")||documentEtag;
-   cloudDirty=false;
+   cloudDirty=!sameBytes(sentVector,Y.encodeStateVector(doc));
    ready=true;
-   state("online","Saved");
-   saveText.textContent="Saved to the shared notebook";
+   state("online",cloudDirty?"Saving":"Saved");
+   saveText.textContent=cloudDirty?"Saving latest edits…":"Saved to the shared notebook";
    persistLocalState();
+   if(cloudDirty)continue;
    return;
   }
-  throw lastError||Error("The shared document changed repeatedly; retrying");
+  throw Error("The shared document changed repeatedly; retrying");
  }catch(e){
   console.warn("Shared notebook save will retry:",e);
   cloudDirty=true;
@@ -152,7 +159,7 @@ async function saveCloudState(){
   cloudSaving=false;
   if(cloudDirty&&cloudReady){
    clearTimeout(cloudSaveTimer);
-   cloudSaveTimer=setTimeout(saveCloudState,700);
+   cloudSaveTimer=setTimeout(saveCloudState,500);
   }
  }
 }
